@@ -349,23 +349,24 @@ def resolve_vertex_labels(topology, labels=None):
 def draw_vertices(ax, topology, radius, labels=None, color="black", text_color="white",
                   vertices=None, zorder=5):
     """Vertex disks of radius ``radius`` (µm) with their labels (see
-    :func:`resolve_vertex_labels`; ``labels=False`` for none). The labels share one
-    text height, the largest for which the longest of them fits in its disk."""
+    :func:`resolve_vertex_labels`; ``labels=False`` for none). Every label fits in
+    its disk; they share one text height (the median of the heights that fit, at
+    most 0.95 x the radius), and only a label longer than the others is smaller."""
     vs = range(topology.n_vertices) if vertices is None else list(vertices)
     names = None if labels is False else resolve_vertex_labels(topology, labels)
-    height = None
+    fit = {}
     if names:
-        h_max = 0.95 * radius                               # a single digit: 0.95 x the radius
         for v in vs:
             w, h = text_extent(names[v], 1.0, _BOLD)
-            if w > 0:
-                h_max = min(h_max, 0.85 * radius / np.hypot(0.5 * w, 0.5 * h))
-        height = h_max
+            if w > 0:                                       # height for which the label fits in its disk
+                fit[v] = min(0.95 * radius, 0.85 * radius / np.hypot(0.5 * w, 0.5 * h))
+    common = float(np.median(list(fit.values()))) if fit else 0.0
     for v in vs:
         x, y = topology.positions[v]
         ax.add_patch(Circle((x, y), radius, facecolor=color, edgecolor=color, zorder=zorder))
-        if names and names[v]:
-            draw_text(ax, (x, y), names[v], height, prop=_BOLD, color=text_color, zorder=zorder + 1)
+        if names and v in fit:
+            draw_text(ax, (x, y), names[v], min(common, fit[v]), prop=_BOLD, color=text_color,
+                      zorder=zorder + 1)
 
 
 def default_length_format(topology):

@@ -17,7 +17,7 @@
   the median and 0.35 x the smallest nearest-vertex distance; port markers,
   text and leads follow it, and the bond line width is matched to it in the
   actual axes. Text is drawn as paths in data units (vertex labels always fit
-  in their disk, the figure keeps its proportions in a small subplot), length
+  in their disk, one common height, only an unusually long label is smaller; the figure keeps its proportions in a small subplot), length
   labels are moved along their bond to avoid other labels, vertices and
   bonds, and nothing is drawn outside the axes (tight_layout no longer
   shrinks them). A new figure gets the aspect ratio of the drawing.
