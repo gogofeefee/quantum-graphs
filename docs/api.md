@@ -222,6 +222,7 @@ vertex matrices that depend on k.
 | `is_ergodic(k=None)`, `is_mixing(k=None)` | eigenvalue 1 simple; and every other \|μ\| < 1 | bool |
 | `invariant_measure(k=None)` | ρ* with P ρ* = ρ* (uniform for unitary vertices) | array (2B,) |
 | `classical_summary(k=None)` | all of the above | dict |
+| `return_sum(k=None, n_max=None)` | classical return sum X = (1/2B) tr[(1 + T) P/(1 − P)] without its stationary part (all orbit lengths, or ≤ `n_max` bonds) | dict `X`, `X_direct`, `X_reversed`, `n_invariant` |
 | `basis_state(index=None, dbond=None)` | probability 1 on one directed bond (index or `(i, p, j, q)`) | array (2B,) |
 | `evolve_rho(rho0, n_steps=1, trajectory=False)` | ρ_n = Pⁿ ρ₀ (or every step) | array (2B,) or (n_steps + 1, 2B) |
 | `validate_rho(rho, normalize=False)` | checks (and normalises) a probability vector | array |

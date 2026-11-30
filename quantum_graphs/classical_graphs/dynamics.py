@@ -9,6 +9,44 @@ mixing tests, and rho evolution.
 
 import warnings
 import numpy as np
+from scipy.linalg import null_space
+
+
+def classical_return_sum(P, reverse, n_max=None, rcond=1e-9):
+    """Return sum X = (1/N) tr[(1 + T) G] of a stochastic matrix P (N × N).
+
+    ``reverse[d]`` is the directed bond reversed from d (T); G is the
+    non-stationary part of Σ_{n≥1} Pⁿ: (1 − P + Π)⁻¹ − 1 (``n_max=None``) or
+    Σ_{n=1}^{n_max} (Pⁿ − Π). Π = R (Lᵀ R)⁻¹ Lᵀ is the spectral projector on
+    the eigenvalue 1, built from its right (R) and left (L) eigenvectors, so P
+    need not be doubly stochastic and may have several invariant sectors. See
+    ``DynamicsMixin.return_sum``.
+    """
+    P = np.asarray(P, dtype=float)
+    N = P.shape[0]
+    reverse = np.asarray(reverse, dtype=int)
+    if P.shape != (N, N) or reverse.shape != (N,):
+        raise ValueError(f"P must be square and reverse of length {N}.")
+    eye = np.eye(N)
+    R = null_space(eye - P, rcond=rcond)
+    L = null_space((eye - P).T, rcond=rcond)
+    if R.shape[1] != L.shape[1]:
+        raise ValueError("Left and right eigenspaces of the eigenvalue 1 differ in dimension.")
+    Pi = R @ np.linalg.solve(L.T @ R, L.T) if R.shape[1] else np.zeros((N, N))
+    if n_max is None:
+        G = np.linalg.inv(eye - P + Pi) - eye
+    else:
+        if int(n_max) < 1:
+            raise ValueError("n_max must be >= 1.")
+        G, Pn = np.zeros((N, N)), eye
+        for _ in range(int(n_max)):
+            Pn = Pn @ P
+            G += Pn - Pi
+    idx = np.arange(N)
+    x_direct = float(np.trace(G) / N)
+    x_reversed = float(G[reverse, idx].sum() / N)
+    return {"X": x_direct + x_reversed, "X_direct": x_direct, "X_reversed": x_reversed,
+            "n_invariant": int(R.shape[1])}
 
 
 
@@ -97,6 +135,27 @@ class DynamicsMixin:
             "is_mixing": self.is_mixing(k, atol=atol),
             "invariant_measure": self.invariant_measure(k),
         }
+
+    def return_sum(self, k=None, n_max=None):
+        """Classical return sum X = (1/2B) tr[(1 + T) P/(1 − P)] (non-stationary part).
+
+        X sums the excess return probability of every orbit length, to the same
+        directed bond (``X_direct``) and to its reverse (``X_reversed``, the
+        time-reversal operator T). It is the classical quantity that enters the
+        eigenfunction statistics of quantum graphs (Gnutzmann, Keating & Piotet,
+        Ann. Phys. 325, 2595 (2010)), see ``docs/scientific_notes.md`` §6.
+
+        ``n_max=None``: resolvent form, G = (1 − P + Π)⁻¹ − 1 with Π the spectral
+        projector on the eigenvalue 1 (every sector). It equals Σ_{n≥1} (Pⁿ − Π)
+        when that series converges and is its Abel sum otherwise (eigenvalues of
+        modulus 1 other than 1, e.g. −1 for the flower graph). ``n_max``: the
+        truncated sum Σ_{n=1}^{n_max} (Pⁿ − Π) (orbits of at most n_max bonds).
+
+        Returns a dict: ``X``, ``X_direct``, ``X_reversed`` and ``n_invariant``
+        (multiplicity of the eigenvalue 1).
+        """
+        P = self.perron_frobenius(k)
+        return classical_return_sum(P, self.topology.reverse(np.arange(P.shape[0])), n_max=n_max)
 
     # ==================================================================
     # Probability vectors

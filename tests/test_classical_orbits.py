@@ -79,3 +79,44 @@ def test_drawing_helpers_of_the_arrows():
     assert _clip01(1.5) == 1.0 and _clip01(-1) == 0.0
     assert _is_number(np.float64(2)) and not _is_number("2")
     assert _format_float_for_name(1 / 3, ndigits=3) == "0.333"
+
+
+def test_return_sum(save):
+    fg, btg = classical(qg.layouts.flower_graph(), save), classical(qg.layouts.bow_tie_graph(), save)
+    for g in (fg, btg):
+        P = g.perron_frobenius()
+        N = P.shape[0]
+        res = g.return_sum()
+        assert res["n_invariant"] == 1
+        assert np.isclose(res["X"], res["X_direct"] + res["X_reversed"])
+        # direct part from the spectrum: (1/N) Σ_{λ≠1} λ/(1 − λ) (Abel sum for the FG eigenvalue −1)
+        lam = np.linalg.eigvals(P)
+        lam = lam[np.abs(lam - 1) > 1e-9]
+        assert np.isclose(res["X_direct"], np.real(np.sum(lam / (1 - lam))) / N, atol=1e-10)
+    # mixing graph: the truncated sum converges to the resolvent form
+    exact, trunc = btg.return_sum(), btg.return_sum(n_max=400)
+    for key in ("X", "X_direct", "X_reversed"):
+        assert np.isclose(trunc[key], exact[key], atol=1e-10)
+    # one step: tr P − 1 and Σ_d P[rev d, d] − 1 (Π = uniform), by hand
+    P, t = btg.perron_frobenius(), btg.topology
+    d = np.arange(P.shape[0])
+    one = btg.return_sum(n_max=1)
+    assert np.isclose(one["X_direct"], (np.trace(P) - 1) / P.shape[0])
+    assert np.isclose(one["X_reversed"], (P[t.reverse(d), d].sum() - 1) / P.shape[0])
+
+
+def test_return_sum_limits():
+    from quantum_graphs.classical_graphs.dynamics import classical_return_sum
+    N = 6
+    rev = (np.arange(N) + N // 2) % N
+    # complete mixing in one step: P = Π, nothing returns in excess
+    res = classical_return_sum(np.full((N, N), 1.0 / N), rev)
+    assert abs(res["X"]) < 1e-12 and res["n_invariant"] == 1
+    # two closed sectors (block-diagonal, non-uniform within sector 2): Π from left and right vectors
+    from scipy.linalg import block_diag
+    Q = np.array([[0.2, 0.7, 0.4], [0.3, 0.1, 0.5], [0.5, 0.2, 0.1]])   # column-stochastic, not doubly
+    P = block_diag(np.full((2, 2), 0.5), Q, np.ones((1, 1)))
+    res = classical_return_sum(P, rev)
+    assert res["n_invariant"] == 3
+    trunc = classical_return_sum(P, rev, n_max=300)
+    assert np.isclose(trunc["X"], res["X"], atol=1e-10)

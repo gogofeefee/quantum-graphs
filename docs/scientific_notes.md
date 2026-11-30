@@ -279,6 +279,23 @@ matrices P is doubly stochastic and the uniform vector is invariant.
 Ergodicity is tested as "eigenvalue 1 is simple" and mixing as "all other
 eigenvalues have modulus < 1" (tolerance 1e-10).
 
+**Return sum.** `return_sum` gives X = X_direct + X_reversed =
+(1/2B) tr[(1 + T) G], T the bond reversal and G the non-stationary part of
+Σ_{n≥1} Pⁿ: G = (1 − P + Π)⁻¹ − 1, Π the spectral projector on the eigenvalue
+1 (right and left eigenvectors, every invariant sector). X_direct is the
+excess probability of returning to the same directed bond, X_reversed to its
+reverse (zero when the two directions lie in different sectors, e.g.
+orientable graphs). X depends on the wiring and the couplings, not on the bond
+lengths. For a mixing P, G = Σ_{n≥1} (Pⁿ − Π) (the `n_max` truncation, orbits
+of ≤ n_max bonds); with other eigenvalues of modulus 1 (flower graph, −1) the
+series does not converge and the resolvent is its Abel sum, so X_direct =
+(1/2B) Σ_{λ≠1} λ/(1 − λ) over the eigenvalues of P. In Gnutzmann, Keating &
+Piotet, Ann. Phys. 325, 2595 (2010) (arXiv:1005.1026), the inverse
+participation ratio of the eigenfunctions tends to 2 + 2X (time-reversal
+symmetric graphs) in the limit of many bonds (their eq. 251); for graphs of ~10 bonds this
+limit is not reached and X should be read as an ordering of the graphs, not as
+a prediction of the IPR value.
+
 ## 7. Periodic orbits
 
 Orbits are closed walks on directed bonds obeying the coupler rule (enter on

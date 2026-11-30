@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `ClassicalGraphs.return_sum(k=None, n_max=None)` (and the pure function
+  `classical_graphs.dynamics.classical_return_sum`): classical return sum
+  X = (1/2B) tr[(1 + T) P/(1 − P)] without its stationary part, split into
+  the direct and time-reversed returns, exact (resolvent, spectral projector
+  on every invariant sector) or truncated to orbits of ≤ n_max bonds.
+  No existing result changes.
+
 ## 2.0.0 — 2026-10-29
 
 Breaking change of the API (scripts written for 1.0.0 keep working on the tag
