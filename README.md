@@ -126,7 +126,9 @@ graph = qg.OpenDirectionalGraphs(
   a `ValueError`.
 * **Self-loops and multiple bonds are ordinary bonds.** Figures draw parallel
   bonds as symmetric arcs (`bond_spacing` sets their distance) and self-loops
-  as teardrops of their true length; this geometry is for drawing only.
+  as teardrops of their true length (scaled down together if they would reach
+  the neighbouring vertices); this geometry is for drawing only. Figure sizes
+  come from the vertex positions, not from the bond lengths.
 * **`graph.topology`** holds the validated graph as read-only arrays
   (`bonds`, `leads`, `length`, `valency`, `positions`) and the **directed
   bonds**: bond `b = (i, p, j, q)` gives `d = b` from (i, p) to (j, q) and

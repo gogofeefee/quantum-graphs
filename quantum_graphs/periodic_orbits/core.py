@@ -229,20 +229,20 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
 
         xl : bool
             If True, scale up vertices, edges, fonts, and port markers
-            (everything thicker/bigger) for figures that will be shrunk
-            very small in a paper. Off by default.
+            (``size=1.8``) for figures that will be shrunk very small in a
+            paper. Off by default.
+        **kwargs
+            Passed to the shared ``plot_graph`` (``vertex_labels``, ``size``...).
 
         Returns
         -------
         fig, ax
         """
-        scale = 1.8 if xl else 1.0
+        kwargs.setdefault("size", 1.8 if xl else 1.0)
         suffix = "XL" if xl else None
         return TopologyPlotMixin.plot_graph(
             self, show_lengths=show_lengths, show_port_markers=show_port_markers,
-            vertex_radius_frac=0.065 * scale, marker_radius_frac=0.03 * scale,
-            vertex_fontsize=20 * scale, length_fontsize=14 * scale,
-            bond_linewidth=1.5 * scale, bond_color="lightgray", ax=ax, title=title,
+            bond_color="lightgray", ax=ax, title=title,
             save_fig=save_fig, file_format=file_format, filename_suffix=suffix, show=show,
             **kwargs)
 

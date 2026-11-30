@@ -159,9 +159,7 @@ if True:
         show_lengths=False,
         save_fig=True,
         file_format="pdf",
-        vertex_radius_frac=0.12,
-        vertex_fontsize=46,
-        bond_linewidth=9,
+        size=1.9,
         filename_suffix="thesis_bold",
     )
 

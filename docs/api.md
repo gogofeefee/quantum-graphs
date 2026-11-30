@@ -98,7 +98,7 @@ Every class above has these attributes and methods.
 | `fingerprint`, `physics_spec()` | digest / description of everything that determines the results (stored with every cache) | str, dict |
 | `save_path` | output folder, created with `graph_parameters.txt` on first use | `Path` |
 | `bond_paths` | drawing curve of every bond (segments, Bézier arcs, teardrop loops) | `BondPaths` |
-| `plot_graph(show_lengths=False, show_port_markers=False, ...)` | the graph: bonds, labelled vertices, optionally lengths, port markers (blue: ports 0, 1; orange: 2, 3) and leads; sizes, fonts and `ax` adjustable | `(fig, ax)` |
+| `plot_graph(show_lengths=False, show_port_markers=False, vertex_labels=None, length_format=None, size=1.0, ax=None, ...)` | the graph: bonds, labelled vertices, optionally lengths, port markers (blue: ports 0, 1; orange: 2, 3) and leads. Sizes come from the drawing (vertex positions), not from the bond lengths; text is drawn in data units, so the figure keeps its proportions in a subplot or on a page; vertex labels fit in their disks and length labels move along their bond to avoid each other. `vertex_labels`: format string (`"v{}"`), list, dict or function; `size` scales vertices, markers, text and lines | `(fig, ax)` |
 
 ---
 
@@ -244,7 +244,7 @@ other (ports 2, 3).
 | `find_orbits_up_to_length(L_max_um, max_orbits=20000, max_search_nodes=5000000)` | every orbit of physical length ≤ L_max_um (their number grows exponentially); sets `graph.orbits` | `{name: record}` |
 | `export_orbits_csv(path=None, which="all")` | CSV of `graph.orbits` (`"all"`) or `graph.irreducible_orbits` | `Path` |
 | `directed_bond_ports(d)` | ports of directed bond d | `(i, p, j, q)` |
-| `plot_graph(ax=None, show_lengths=False, show_port_markers=True)` | the graph in light grey, so that orbits stand out | `(fig, ax)` |
+| `plot_graph(ax=None, show_lengths=False, show_port_markers=True, xl=False, **kwargs)` | the graph in light grey, so that orbits stand out (`xl`: `size=1.8`; other arguments of the shared `plot_graph`) | `(fig, ax)` |
 | `plot_orbit(name, color=None, ax=None, ...)` | one orbit as arrows along its bonds | `(fig, ax)` |
 
 An orbit **record** is a dict with `name` (vertex labels, unique up to

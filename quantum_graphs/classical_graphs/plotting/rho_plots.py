@@ -12,6 +12,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 
+from ...plotting.drawing import drawing_scale, vertex_radius
 from ...plotting.style import save_figure
 from .._utils import _perpendicular, _clip01
 
@@ -39,7 +40,9 @@ class RhoPlotMixin:
         }
 
     def _get_median_bond_length(self):
-        return float(np.median(self.topology.length))
+        """Median DRAWN bond length (µm in the figure): arrow offsets follow the drawing."""
+        paths = self.bond_paths
+        return float(np.median([paths.drawn_length(b) for b in range(self.topology.n_bonds)]))
 
     # ==================================================================
     # Arrow geometry
@@ -59,7 +62,6 @@ class RhoPlotMixin:
         arrow_length_ratio=0.32,
         arrow_length_min_ratio=0.12,
         arrow_length_max_ratio=0.55,
-        vertex_radius_frac=0.065,
     ):
         """
         Start/end points of the displayed arrow for directed bond ``dbond`` (int).
@@ -84,8 +86,8 @@ class RhoPlotMixin:
         b = self.topology.bond_of(d)
         drawn = paths.drawn_length(b)
 
-        Lmin = float(np.min(self.topology.length))
-        radius = float(vertex_radius_frac) * Lmin
+        Lmin = drawing_scale(paths)                     # shortest drawn bond
+        radius = vertex_radius(paths)                   # the vertex disks of plot_graph
         usable_length = max(drawn - 2.0 * radius, 0.0)
 
         # Arrow length

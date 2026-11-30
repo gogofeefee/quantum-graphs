@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ..core.config import log, show_figure
-from .drawing import add_colorbar, draw_bond_values, draw_vertices, finish_axes, size_scale
+from .drawing import add_colorbar, draw_bond_values, draw_vertices, finish_axes, vertex_radius
 from .style import box_ticks, save_figure
 
 
@@ -52,7 +52,7 @@ def plot_bond_intensity(graph, vec, title, cmap=None):
     paths = graph.bond_paths
     fig, ax = plt.subplots(figsize=(10, 8))
     edges = draw_bond_values(ax, paths, rho / rho_max if rho_max > 0 else rho, cmap=cmap)
-    draw_vertices(ax, graph.topology, 0.065 * size_scale(graph.topology))
+    draw_vertices(ax, graph.topology, vertex_radius(paths))
     add_colorbar(ax, edges, "Energy Density")
     ax.set_title(title, fontsize=20)
     finish_axes(ax, paths)

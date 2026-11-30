@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch
 
 from ...plotting.drawing import (add_colorbar, draw_bond_values, draw_vertices, finish_axes,
-                                lead_direction, size_scale)
+                                lead_direction, vertex_radius)
 from ...plotting.style import save_figure
 from ...plotting.topology_plot import TopologyPlotMixin
 
@@ -65,7 +65,7 @@ class GraphPlotMixin(TopologyPlotMixin):
         fig, ax = plt.subplots(figsize=(10, 8))
         paths = self.bond_paths
         edges = draw_bond_values(ax, paths, norm_energies, cmap=cmap)
-        draw_vertices(ax, self.topology, 0.065 * size_scale(self.topology))
+        draw_vertices(ax, self.topology, vertex_radius(paths))
         add_colorbar(ax, edges, 'Energy Density')
 
         arrow_tips = []

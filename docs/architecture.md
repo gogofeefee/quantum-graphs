@@ -50,7 +50,8 @@ quantum_graphs/
                        localization_plots.py (plot_entropy / plot_ipr of closed and open
                        graphs from their mode_localization); drawing.py (BondPaths: one
                        curve per bond -- segment, Bézier arcs for parallel bonds, teardrops
-                       for loops -- and the draw_* primitives); topology_plot.py (the
+                       for loops -- and the draw_* primitives, all sized from the drawing:
+                       vertex_radius, text as paths in data units); topology_plot.py (the
                        single plot_graph shared by every class); spectral_plots.py
                        (staircase, NNSD, Σ² / Δ₃, length spectrum of closed and open graphs)
   layouts.py           reference geometries; remove_access_coupler

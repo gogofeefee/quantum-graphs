@@ -10,6 +10,35 @@
   on every invariant sector) or truncated to orbits of ≤ n_max bonds.
   No existing result changes.
 
+### Changed (figures only, no numerical result changes)
+- **`plot_graph` works without tuning in any axes.** Every size comes from the
+  drawing (vertex positions), never from the bond lengths: vertex radius
+  `plotting.drawing.vertex_radius` = 4.5 % of the drawing size, at most 0.2 x
+  the median and 0.35 x the smallest nearest-vertex distance; port markers,
+  text and leads follow it, and the bond line width is matched to it in the
+  actual axes. Text is drawn as paths in data units (vertex labels always fit
+  in their disk, the figure keeps its proportions in a small subplot), length
+  labels are moved along their bond to avoid other labels, vertices and
+  bonds, and nothing is drawn outside the axes (tight_layout no longer
+  shrinks them). A new figure gets the aspect ratio of the drawing.
+- `plot_graph` arguments: new `vertex_labels` (format string such as `"v{}"`,
+  list, dict or function), `length_format` and `size` (one scale factor);
+  removed `vertex_radius_frac`, `marker_radius_frac`, `vertex_fontsize`,
+  `length_fontsize` (replace by `size`). `figsize` defaults to the drawing's
+  aspect ratio, `bond_linewidth` to the automatic width.
+- `plotting.drawing`: `size_scale(topology)` (shortest *physical* bond) is
+  replaced by `vertex_radius(paths, size)` and `drawing_scale(paths)` (shortest
+  *drawn* bond); `draw_vertices` fits its labels (no `fontsize`) and accepts
+  the `vertex_labels` forms; `draw_lengths(ax, paths, height, fmt, avoid_radius)`;
+  `draw_leads` takes an explicit length (`default_lead_length(paths)`);
+  `finish_axes` pads by the vertex radius.
+- Self-loops larger than 0.8 x the distance to the nearest other vertex are
+  scaled down together (their relative sizes are kept); a lone vertex keeps
+  loops of their true length.
+- Classical arrows (`plot_rho`, animations) start at the new vertex disks and
+  their offsets follow the median *drawn* bond length; `PeriodicOrbits.plot_graph`
+  maps `xl` to `size=1.8` and passes other arguments through.
+
 ## 2.0.0 — 2026-10-29
 
 Breaking change of the API (scripts written for 1.0.0 keep working on the tag

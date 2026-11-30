@@ -60,7 +60,7 @@ class AnimationMixin:
         """Clear ax and redraw the background graph."""
         ax.clear()
         self.plot_graph(ax=ax, show_lengths=False, show_port_markers=show_port_markers,
-                        marker_radius_frac=0.04, title=None, save_fig=False)
+                        title=None, save_fig=False)
 
     # ==================================================================
     # Single-frame drawing

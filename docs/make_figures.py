@@ -29,7 +29,7 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import quantum_graphs as qg
 from quantum_graphs.plotting.drawing import (
-    draw_bond_values, draw_bonds, draw_vertices, finish_axes, size_scale)
+    draw_bond_values, draw_bonds, draw_vertices, drawing_scale, finish_axes, vertex_radius)
 
 OUT = Path(__file__).resolve().parent / "images"
 WORK = tempfile.mkdtemp(prefix="qg_docs_")
@@ -95,7 +95,7 @@ def draw_mode(ax, graph, vec):
     rho = graph.bond_intensities(vec)
     paths = graph.bond_paths
     lc = draw_bond_values(ax, paths, rho / rho.max(), width_min=2.5, width_gain=5.0)
-    draw_vertices(ax, graph.topology, 0.07 * size_scale(graph.topology), fontsize=9)
+    draw_vertices(ax, graph.topology, vertex_radius(paths))
     finish_axes(ax, paths, margin=0.04)
     return lc
 
@@ -105,7 +105,7 @@ def draw_directed(ax, graph, d, color, length=0.44, offset=0.07, lw=2.0, alpha=1
     right of the direction of travel, so that the two directions do not
     overlap). ``length`` and ``offset`` are fractions of the shortest bond."""
     paths = graph.bond_paths
-    scale = size_scale(graph.topology)
+    scale = drawing_scale(paths)
     p = paths.directed_point(d, np.array([0.5]))[0]
     u = paths.directed_tangent(d, np.array([0.5]))[0]
     p = p + offset * scale * np.array([u[1], -u[0]])
@@ -115,9 +115,9 @@ def draw_directed(ax, graph, d, color, length=0.44, offset=0.07, lw=2.0, alpha=1
                                 color=color, alpha=alpha, lw=lw, shrinkA=0, shrinkB=0))
 
 
-def draw_plain_graph(ax, graph, color=INK, linewidth=2.0, fontsize=9, margin=0.04):
+def draw_plain_graph(ax, graph, color=INK, linewidth=2.0, margin=0.04):
     draw_bonds(ax, graph.bond_paths, color=color, linewidth=linewidth)
-    draw_vertices(ax, graph.topology, 0.07 * size_scale(graph.topology), fontsize=fontsize)
+    draw_vertices(ax, graph.topology, vertex_radius(graph.bond_paths))
     finish_axes(ax, graph.bond_paths, margin=margin)
 
 
@@ -356,7 +356,7 @@ def fig_open():
     gs = fig.add_gridspec(2, 3, width_ratios=[0.9, 2.2, 0.9], height_ratios=[1.3, 1],
                           hspace=0.08, wspace=0.25)
     ax_g = fig.add_subplot(gs[:, 0])
-    graph.plot_graph(ax=ax_g, vertex_fontsize=9, bond_linewidth=2.0)
+    graph.plot_graph(ax=ax_g)
     ax_g.set_title("Bow-tie graph + access coupler A\n(leads dashed)", fontsize=11)
 
     ax_t = fig.add_subplot(gs[0, 1])
