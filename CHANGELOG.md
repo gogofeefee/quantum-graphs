@@ -1,13 +1,16 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 — 2026-12-03
+
+Breaking change of the plotting API (scripts written for 2.0.0 keep working on
+the tag `v2.0.0`); no numerical result changes. Also: the classical return
+sum X and the redesigned `plot_graph`.
 
 ### Changed (plotting API — breaking; no numerical result changes)
 
 Every plotting method now follows the matplotlib convention (one figure per
 call, `ax=`, nothing shown, saved or closed by the package). Scripts written
-for 2.0 need the migration below; the next release with this change should be
-3.0.0. Numerical results are unchanged (`pytest -m slow` passes on
+for 2.0 need the migration below. Numerical results are unchanged (`pytest -m slow` passes on
 `reference_v8`; the README figures are byte-identical).
 
 - **Contract** (`quantum_graphs.plotting.style`, checked for every method by

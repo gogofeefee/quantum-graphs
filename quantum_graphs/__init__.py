@@ -29,7 +29,7 @@ Every plotting method returns ``(fig, ax)`` (or ``(fig, axs)``), draws into
 progress messages.
 """
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
 from .core.config import get_option, options, set_options
 from .core.vertices import directional_coupler_matrix, neumann_matrix, PASS_THROUGH

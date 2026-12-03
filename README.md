@@ -473,7 +473,7 @@ If you use quantum-graphs in your work, please cite the software (GitHub:
 *Cite this repository*, from [CITATION.cff](CITATION.cff)):
 
 > H. Girin, *quantum-graphs: quantum graphs of photonic waveguide networks*,
-> version 2.0.0 (2026), https://github.com/gogofeefee/quantum-graphs,
+> version 3.0.0 (2026), https://github.com/gogofeefee/quantum-graphs,
 > [doi:10.5281/zenodo.23812663](https://doi.org/10.5281/zenodo.23812663).
 
 This DOI always points to the latest version; each release also has its own
@@ -483,7 +483,7 @@ DOI, listed on the [Zenodo record](https://doi.org/10.5281/zenodo.23812663).
 @software{girin_quantum_graphs,
   author  = {Girin, Hugo},
   title   = {quantum-graphs: quantum graphs of photonic waveguide networks},
-  version = {2.0.0},
+  version = {3.0.0},
   year    = {2026},
   doi     = {10.5281/zenodo.23812663},
   url     = {https://github.com/gogofeefee/quantum-graphs}
