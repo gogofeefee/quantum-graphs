@@ -158,10 +158,10 @@ def test_construction_writes_nothing_until_the_first_save(tmp_path):
     out = tmp_path / "out"
     g = qg.ClosedDirectionalGraphs(**qg.layouts.flower_graph(), couplings=0.5, **WINDOW,
                                    save_path=str(out))
-    g.plot_graph()
+    fig, _ = g.plot_graph()
     assert not out.exists()
-    g.plot_graph(save_fig=True, file_format="png")
-    assert (out / "graph_parameters.txt").exists() and any(out.glob("*.png"))
+    fig.savefig(g.figure_path("graph.png"))
+    assert (out / "graph_parameters.txt").exists() and (out / "graph.png").exists()
 
 
 def test_open_graph_access_couplings(save):
@@ -188,9 +188,9 @@ def test_save_path_can_be_redirected(tmp_path):
     g = qg.ClosedDirectionalGraphs(**qg.layouts.flower_graph(), couplings=0.5, **WINDOW,
                                    save_path=str(tmp_path / "a"))
     g.save_path = tmp_path / "b"
-    g.plot_graph(save_fig=True, file_format="png")
+    assert g.figure_path("graph.png") == tmp_path / "b" / "graph.png"
     assert not (tmp_path / "a").exists()
-    assert (tmp_path / "b" / "graph_parameters.txt").exists() and any((tmp_path / "b").glob("*.png"))
+    assert (tmp_path / "b" / "graph_parameters.txt").exists()
 
 
 def test_parameter_file_describes_the_graph(save):
@@ -209,19 +209,16 @@ def test_parameter_file_describes_the_graph(save):
     assert "Vertex model: directional coupler" in (po.save_path / "graph_parameters.txt").read_text()
 
 
-def test_figures_are_closed_unless_shown(save):
+def test_figures_are_left_to_the_caller(save):
     import matplotlib.pyplot as plt
-    from quantum_graphs.core.config import show_figure
     g = qg.ClosedDirectionalGraphs(**qg.layouts.flower_graph(), couplings=0.5, **WINDOW, **save)
     mine = plt.figure()
     fig, ax = g.plot_graph()
-    assert plt.get_fignums() == [mine.number]                 # only the graph's figure is closed
-    fig.savefig(g.save_path / "after_close.png")              # a closed figure can still be saved
-    _, ax_bg = plt.subplots()
-    g.plot_graph(ax=ax_bg)                                    # drawn into the caller's axes: left open
-    assert ax_bg.figure.number in plt.get_fignums()
-    show_figure()
-    assert plt.get_fignums() == []
+    assert sorted(plt.get_fignums()) == sorted([mine.number, fig.number])   # nothing closed
+    fig2, (a, b) = plt.subplots(1, 2)
+    assert g.plot_graph(ax=b) == (fig2, b)                    # drawn into the caller's axes
+    with pytest.raises(KeyError, match="show"):
+        qg.set_options(show=False)                            # the option no longer exists
 
 
 def test_mpb_indices_are_interpolated(tmp_path):
@@ -238,6 +235,9 @@ def test_mpb_indices_are_interpolated(tmp_path):
     assert np.isclose(neff2(4.0), 1.1 * neff(4.0)) and ng2 == pytest.approx(3.3)
     fig, axes = plot_mpb_indices_vs_k(*out, n_plot=500)
     assert len(axes) == 2
+    import matplotlib.pyplot as plt
+    _, two = plt.subplots(2, 1)
+    assert plot_mpb_indices_vs_k(*out, n_plot=50, axs=two)[1] == tuple(two)
     with pytest.raises(FileNotFoundError):
         load_mpb_indices(tmp_path / "missing.npz", folder / "group_index_vs_kvac_band1_full.npz")
     np.savez(tmp_path / "bad.npz", k=[1.0], n=[2.0])

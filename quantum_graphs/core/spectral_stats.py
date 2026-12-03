@@ -35,6 +35,7 @@ import warnings
 import numpy as np
 
 from ..stats.spectral import number_variance, spectral_rigidity, weyl_staircase
+from .scattering import index_function
 
 
 class SpectralStatsMixin:
@@ -175,3 +176,38 @@ class SpectralStatsMixin:
         (:func:`quantum_graphs.stats.spectral_rigidity`). Returns (L, Δ₃)."""
         x = self.unfolded_spectrum(spectrum, sector, wavelength_range)
         return spectral_rigidity(x, L_step, L_max, windows=windows)
+
+    # =========================================================================
+    # Length spectrum
+    # =========================================================================
+
+    def length_spectrum(self, L_max=5000, n_points=100_000, spectrum=None, sector="all"):
+        """
+        Length spectrum ρ̂(ℓ) = |Σ_j exp(−i k_j n_eff(Re k_j) ℓ)| on ``n_points``
+        lengths in [0, ``L_max``] µm, with peaks at the geometric lengths ℓ of
+        the periodic orbits (the optical length is n_eff ℓ).
+
+        Parameters
+        ----------
+        spectrum : array or None
+            Levels (real or complex k, e.g. measured peaks); default: the
+            computed levels of ``sector``.
+        sector : None, int or "all"
+            Default "all": every level with its multiplicity.
+
+        Returns
+        -------
+        ell, rho_hat : ndarray
+        """
+        if spectrum is None:
+            k_vals = np.asarray(self._selected_levels(sector), dtype=np.complex128)
+        else:
+            k_vals = np.asarray(spectrum, dtype=np.complex128).ravel()
+        if k_vals.size == 0:
+            raise ValueError("Length spectrum: no level selected.")
+        ell = np.linspace(0.0, float(L_max), int(n_points))
+        n_eff = index_function(self.neff, np.real(k_vals))
+        rho_hat = np.zeros(ell.size, dtype=np.complex128)
+        for kj, nj in zip(k_vals, n_eff, strict=True):
+            rho_hat += np.exp(-1j * kj * nj * ell)
+        return ell, np.abs(rho_hat)

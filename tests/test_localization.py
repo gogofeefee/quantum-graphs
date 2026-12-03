@@ -91,9 +91,7 @@ def test_moving_average_and_windowed_entropy_plot(save):
     g.compute_spectrum()
     k, S_norm, ipr = g.mode_localization(wavelength_range=(1.50, 1.505))
     assert np.all(2 * np.pi / k <= 1.505) and k.size == S_norm.size == ipr.size
-    (fig, ax), _ = g.plot_entropy(wavelength_range=(1.50, 1.505), show_smooth=True, save_fig=True)
+    fig, ax = g.plot_entropy(wavelength_range=(1.50, 1.505), show_smooth=True)
     assert len(ax.lines) == 5                                       # data, 0, 1, mean, smooth
-    assert any(p.name.startswith("entropy_vs_kL__lam1.500-1.505__smoothW11") for p in
-               g.save_path.iterdir())
     with pytest.raises(ValueError, match="No level"):
         g.mode_localization(wavelength_range=(1.6, 1.7))

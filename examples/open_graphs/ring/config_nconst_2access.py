@@ -50,6 +50,7 @@ See also: config_nconst_1access.py, config_nfunc_1access.py,
 import os
 import sys
 import numpy as np
+import matplotlib.pyplot as plt
 
 try:
     _here = os.path.dirname(os.path.abspath(__file__))
@@ -143,18 +144,17 @@ for i, ld in enumerate(graph.topology.leads):
 # ============================================================================
 
 if True:
-    graph.plot_graph(
+    fig, _ = graph.plot_graph(
         show_lengths      = True,
         show_port_markers = False,
-        save_fig          = True,
-        file_format       = "pdf",
     )
-    graph.plot_graph(
+    fig.savefig(graph.figure_path("graph_lengths.pdf"))
+    fig, _ = graph.plot_graph(
         show_lengths      = False,
         show_port_markers = True,
-        save_fig          = True,
-        file_format       = "pdf",
     )
+    fig.savefig(graph.figure_path("graph_ports.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -199,14 +199,16 @@ if True:
         eps_accept  = 1e-4,
         nullity_tol = 1e-4,
         overwrite   = False,
-        plot    = True,
         verbose = True,
     )
+    fig, _ = graph.plot_resonances_sigma()
+    fig.savefig(graph.figure_path("resonances_sigma.pdf"))
 
     print(f"\nAccepted resonances ({len(spectrum)} total):")
     for idx, (k, d) in enumerate(zip(spectrum, degeneracies, strict=True)):
         print(f"  {idx:4d}  Re(k) = {np.real(k):.10e}  "
               f"Im(k) = {np.imag(k):.10e}  deg = {d}")
+    plt.show()
 
 
 # ============================================================================
@@ -224,12 +226,12 @@ if True:
         manual_lambda_peaks  = [],
         exclude_lambda_peaks = [],
         exclude_tol_nm       = 2e-4,
-        save_fig     = True,
         overwrite    = False,
-        plot         = True,
         verbose      = True,
-        file_format  = "pdf",
     )
+    fig, _ = graph.plot_experimental_resonances()
+    fig.savefig(graph.figure_path("experimental_resonances.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -240,7 +242,7 @@ if True:
 
 if True:
     for comp in [(1, 0), (3, 2)]:
-        graph.plot_S_amplitude(
+        fig, _ = graph.plot_S_amplitude(
             lambda_min = wavelength_range[0],
             lambda_max = wavelength_range[1],
             n_points   = 2_000_000,
@@ -248,10 +250,9 @@ if True:
             spectrum   = None,
             k_imag     = k_imag,
             x_axis     = "frequency",
-            save_fig   = True,
-            file_format = "pdf",
         )
-        graph.plot_S_amplitude_phase(
+        fig.savefig(graph.figure_path(f"S_amplitude_S{comp[0]}{comp[1]}.pdf"))
+        fig, _ = graph.plot_S_amplitude_phase(
             lambda_min = wavelength_range[0],
             lambda_max = wavelength_range[1],
             n_points   = 2_000_000,
@@ -259,39 +260,36 @@ if True:
             spectrum   = graph.best_spectrum,
             k_imag     = k_imag,
             x_axis     = "frequency",
-            save_fig   = True,
-            file_format       = "pdf",
             reuse_if_included = True,
         )
-        graph.plot_S_fourier(
+        fig.savefig(graph.figure_path(f"S_amplitude_phase_S{comp[0]}{comp[1]}.pdf"))
+        fig, _ = graph.plot_S_fourier(
             lambda_min = wavelength_range[0],
             lambda_max = wavelength_range[1],
             n_points   = 2_000_000,
             components = comp,
             k_imag     = k_imag,
             xlim_um    = (0, 3000),
-            save_fig   = True,
-            file_format       = "pdf",
             reuse_if_included = True,
         )
-        graph.plot_S_complex_plane(
+        fig.savefig(graph.figure_path(f"S_fourier_S{comp[0]}{comp[1]}.pdf"))
+        fig, _ = graph.plot_S_complex_plane(
             lambda_min = wavelength_range[0],
             lambda_max = wavelength_range[1],
             n_points   = 2_000_000,
             components = comp,
             spectrum   = graph.best_spectrum,
             k_imag     = k_imag,
-            save_fig   = True,
-            file_format = "pdf",
         )
+        fig.savefig(graph.figure_path(f"S_complex_plane_S{comp[0]}{comp[1]}.pdf"))
 
-    graph.plot_length_spectrum(
+    fig, _ = graph.plot_length_spectrum(
         L_max    = 3000,
         n_points = 100_000,
-        save_fig = True,
-        file_format = "pdf",
         # spectrum = graph.exp_spectrum,
     )
+    fig.savefig(graph.figure_path("length_spectrum.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -301,13 +299,13 @@ if True:
 if True:
     for inj_port in [0, 2]:
         test_k = float(np.real(graph.best_spectrum[0])) + 1j * k_imag
-        graph.plot_energy_distribution(
+        fig, _ = graph.plot_energy_distribution(
             k              = test_k,
             injection_port = inj_port,
             show_leads     = True,
-            save_fig       = True,
-            file_format    = "pdf",
         )
+        fig.savefig(graph.figure_path(f"energy_distribution_lead{inj_port}.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -318,36 +316,55 @@ if True:
     use_experimental       = True
     wavelength_range_stats = None
 
-    graph.plot_staircase_function(
+    fig, _ = graph.plot_staircase_function(
         plot_weyl              = True,
-        weyl_diff              = True,
         spectrum               = graph.exp_spectrum if use_experimental else None,
         wavelength_range       = wavelength_range_stats,
-        save_fig               = True,
-        file_format            = "pdf",
     )
+    fig.savefig(graph.figure_path("staircase.pdf"))
+    fig, _ = graph.plot_weyl_difference(
+        spectrum=graph.exp_spectrum if use_experimental else None,
+        wavelength_range=wavelength_range_stats,
+    )
+    fig.savefig(graph.figure_path("weyl_difference.pdf"))
 
-    graph.short_range_correlations(
+    fig, _ = graph.plot_nnsd(
         width                  = 0.1,
         xlim                   = (0, 3),
-        plot_wigner            = ["goe", "gue", "poissonian"],
+        ensembles              = ["goe", "gue", "poissonian"],
         color_list             = ["r-", "g--", "b-."],
-        cumulative_spacing     = True,
         spectrum               = graph.exp_spectrum if use_experimental else None,
         wavelength_range       = wavelength_range_stats,
         yscale                 = "linear",
-        save_fig               = True,
-        file_format            = "pdf",
     )
-
-    graph.long_range_correlations(
-        L_max                  = 10,
-        L_step                 = 0.1,
-        plot_wigner            = ["goe", "gue", "poissonian"],
+    fig.savefig(graph.figure_path("nnsd.pdf"))
+    fig, _ = graph.plot_nnsd(
+        width                  = 0.1,
+        xlim                   = (0, 3),
+        ensembles              = ["goe", "gue", "poissonian"],
         color_list             = ["r-", "g--", "b-."],
-        correlation_type       = "both",
         spectrum               = graph.exp_spectrum if use_experimental else None,
         wavelength_range       = wavelength_range_stats,
-        save_fig               = True,
-        file_format            = "pdf",
+        cumulative             = True,
     )
+    fig.savefig(graph.figure_path("nnsd_cumulative.pdf"))
+
+    fig, _ = graph.plot_number_variance(
+        L_max                  = 10,
+        L_step                 = 0.1,
+        ensembles              = ["goe", "gue", "poissonian"],
+        color_list             = ["r-", "g--", "b-."],
+        spectrum               = graph.exp_spectrum if use_experimental else None,
+        wavelength_range       = wavelength_range_stats,
+    )
+    fig.savefig(graph.figure_path("number_variance.pdf"))
+    fig, _ = graph.plot_spectral_rigidity(
+        L_max                  = 10,
+        L_step                 = 0.1,
+        ensembles              = ["goe", "gue", "poissonian"],
+        color_list             = ["r-", "g--", "b-."],
+        spectrum               = graph.exp_spectrum if use_experimental else None,
+        wavelength_range       = wavelength_range_stats,
+    )
+    fig.savefig(graph.figure_path("spectral_rigidity.pdf"))
+    plt.show()

@@ -35,18 +35,17 @@ Checks (warnings, repeated when a cached spectrum is loaded)
   (smaller) and no check is made.
 """
 
-from ..core.config import resolve, show_figure
+from ..core.config import resolve
 import os
 import warnings
 import numpy as np
-import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 
 from ..core.argument_principle import ZeroCount, count_zeros
 from ..core.persistence import use_cache, write_cache_meta
 from ..core.scattering import NULLITY_TOL
 from ..core.zero_search import find_zeros, mean_spacing
-from ..plotting.style import save_figure
+from ..plotting.style import new_axes
 
 #: target number of resonances per sub-window of the count (and of the deflation)
 COUNT_WINDOW = 20
@@ -157,7 +156,6 @@ class ResonancesMixin:
                         eps_accept: float = 1e-4,
                         nullity_tol: float = NULLITY_TOL,
                         overwrite: bool = False,
-                        plot: bool = False,
                         verbose: bool = None):
         """
         Find the complex resonances of the open quantum graph in the rectangle
@@ -185,9 +183,6 @@ class ResonancesMixin:
             multiplicity.
         overwrite : bool
             Recompute even if a valid cached spectrum exists.
-        plot : bool
-            Plot the resonances over the σ_min heatmap
-            (:meth:`plot_resonances_sigma`, saved).
 
         Returns
         -------
@@ -267,9 +262,6 @@ class ResonancesMixin:
         if verbose:
             print(f"[done] {self.spectrum.size} resonances, "
                   f"total multiplicity = {self.degeneracies.sum()}.")
-        if plot:
-            self.plot_resonances_sigma(im_min=im_min, im_max=im_max, save_fig=True,
-                                       verbose=verbose)
         return self.spectrum, self.degeneracies
 
     def count_resonances(self, im_min: float = -1e-4, im_max: float = 0.0,
@@ -421,10 +413,8 @@ class ResonancesMixin:
                               overwrite_grid: bool = False,
                               grid_dtype: str = "float32",
                               max_cols: int = None,
-                              save_fig: bool = False,
-                              file_format: str = "pdf",
                               verbose: bool = None,
-                              show: bool = None):
+                              ax=None):
         """
         Plot complex resonances in the k-plane, optionally overlaying the
         σ_min(I − U(k)) heatmap.
@@ -453,14 +443,9 @@ class ResonancesMixin:
             wider than the figure: matplotlib's own resampling *averages*, which
             erases σ_min valleys narrower than a pixel — that is, the very
             resonances the plot is about — while the block minimum keeps them.
-        save_fig : bool
-            Save the figure to ``self.save_path``.
-        file_format : str
-            Figure format (``"pdf"``, ``"png"``, …).
         verbose : bool
             Print progress messages.
-        show : bool
-            Show the figure (default: the ``show`` option); otherwise it is closed.
+        ax : Axes or None
 
         Returns
         -------
@@ -486,7 +471,7 @@ class ResonancesMixin:
         k_min = 2 * np.pi / lam_max
         k_max = 2 * np.pi / lam_min
 
-        fig, ax = plt.subplots(figsize=(10, 8))
+        fig, ax, created = new_axes(ax)
 
         if plot_heatmap:
             if N_re is None:
@@ -532,9 +517,8 @@ class ResonancesMixin:
                 norm=LogNorm(vmin=vmin, vmax=vmax),
                 origin="upper",
             )
-            cbar = plt.colorbar(imshow_obj, ax=ax)
-            cbar.set_label(r"$\sigma_{\min}(I - U(k))$", fontsize=22)
-            cbar.ax.tick_params(labelsize=18)
+            cbar = fig.colorbar(imshow_obj, ax=ax)
+            cbar.set_label(r"$\sigma_{\min}(I - U(k))$")
 
         if spectrum.size > 0:
             cross_color = "red" if plot_heatmap else "black"
@@ -544,22 +528,14 @@ class ResonancesMixin:
 
         ax.set_xlim(k_min, k_max)
         ax.set_ylim(im_min, im_max)
-        ax.set_xlabel(r"Re$(k)$  [µm$^{-1}$]", fontsize=22)
-        ax.set_ylabel(r"Im$(k)$  [µm$^{-1}$]", fontsize=22)
+        ax.set_xlabel(r"Re$(k)$  [µm$^{-1}$]")
+        ax.set_ylabel(r"Im$(k)$  [µm$^{-1}$]")
 
         yfmt = ScalarFormatter(useMathText=True)
         yfmt.set_powerlimits((-3, 3))
         ax.yaxis.set_major_formatter(yfmt)
-        ax.tick_params(axis="both", which="major", labelsize=18,
-                       direction="in", top=True, right=True)
+        ax.tick_params(axis="both", which="major", direction="in", top=True, right=True)
 
-        fig.tight_layout()
-
-        if save_fig:
-            tag = "heatmap" if plot_heatmap else "crossesOnly"
-            save_figure(fig, self.save_path,
-                        f"ResonancesSigma_{tag}_lam{lam_min:.3f}-{lam_max:.3f}.{file_format}",
-                        "Figure", verbose)
-
-        show_figure(fig, show)
+        if created:
+            fig.tight_layout()
         return fig, ax

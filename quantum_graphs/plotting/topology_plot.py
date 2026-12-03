@@ -6,9 +6,7 @@ class (see :mod:`quantum_graphs.plotting.drawing`).
 import matplotlib.pyplot as plt
 import numpy as np
 
-from ..core.config import show_figure
 from .drawing import draw_graph
-from .style import save_figure
 
 
 class TopologyPlotMixin:
@@ -16,8 +14,7 @@ class TopologyPlotMixin:
 
     def plot_graph(self, show_lengths=False, show_port_markers=False, show_labels=True,
                    show_leads=True, vertex_labels=None, length_format=None, size=1.0,
-                   bond_linewidth=None, bond_color="black", ax=None, title=None, figsize=None,
-                   save_fig=False, file_format="pdf", filename_suffix=None, show=None):
+                   bond_linewidth=None, bond_color="black", ax=None, title=None, figsize=None):
         """
         Plot the graph: bonds (parallel bonds as arcs, self-loops as teardrops),
         vertices with their labels, and optionally the bond lengths, the port
@@ -43,8 +40,7 @@ class TopologyPlotMixin:
         bond_linewidth : float, optional
             Line width in points (default: matched to the vertex disks).
         ax : matplotlib axes, optional
-            Draw into this axes (as a background); the figure is then neither
-            saved nor shown.
+            Draw into this axes (e.g. one panel of a figure, or as a background).
         figsize : (float, float), optional
             Default: 8 inches on the longer side, the other from the drawing.
 
@@ -66,16 +62,6 @@ class TopologyPlotMixin:
                    bond_linewidth=bond_linewidth, bond_color=bond_color)
         if title:
             ax.set_title(title)
-        if not created:
-            return fig, ax
-        fig.tight_layout(pad=0.5)
-        if save_fig:
-            tags = ["with_lengths" if show_lengths else "no_lengths"]
-            if show_port_markers:
-                tags.append("port_markers")
-            if filename_suffix:
-                tags.append(filename_suffix)
-            save_figure(fig, self.save_path, f"{self.name}_graph_{'_'.join(tags)}.{file_format}",
-                        "Graph plot")
-        show_figure(fig, show)
+        if created:
+            fig.tight_layout(pad=0.5)
         return fig, ax

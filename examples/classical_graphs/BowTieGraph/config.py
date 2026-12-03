@@ -117,9 +117,11 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_graph(show_lengths=True,  save_fig=True, file_format="pdf")
-    graph.plot_graph(show_lengths=False, show_port_markers=True,
-                     save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_graph(show_lengths=True)
+    fig.savefig(graph.figure_path("graph_lengths.pdf"))
+    fig, _ = graph.plot_graph(show_lengths=False, show_port_markers=True)
+    fig.savefig(graph.figure_path("graph_ports.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -131,7 +133,7 @@ n_steps = 15
 
 if True:
     for i in range(n_steps + 1):
-        _, fig_i, _ = graph.plot_rho_after_steps(
+        fig_i, _ = graph.plot_rho_after_steps(
             rho0    = rho0,
             n_steps = i,
             title   = f"BowTieGraph — rho after {i} step{'s' if i != 1 else ''}",
@@ -139,9 +141,8 @@ if True:
             bond_offset_ratio_min = 0.02,
             bond_offset_ratio_max = 0.04,
             arrow_length_mode     = "constant",
-            save_fig = True,
-            filename = f"rho_step_{i:02d}.pdf",
         )
+        fig_i.savefig(graph.figure_path(f'rho_step_{i:02d}.pdf'))
         plt.close(fig_i)
 
 
@@ -150,7 +151,7 @@ if True:
 # ============================================================================
 
 if True:
-    graph.animate_rho(
+    anim = graph.animate_rho(
         rho0      = rho0,
         n_steps   = n_steps,
         style     = "flow",
@@ -165,10 +166,8 @@ if True:
         arrow_length_mode = "constant",
         rho_max_mode      = "global",
         title             = None,
-        save_animation    = True,
-        writer            = "mp4",          # "gif" if ffmpeg is not installed
-        filename          = f"rho_animation_BowTieGraph_{n_steps}steps.mp4",
     )
+    anim.save(graph.figure_path(f'rho_animation_BowTieGraph_{n_steps}steps.mp4'))   # needs ffmpeg; use a .gif name otherwise
     plt.close("all")
 
 print("\nDone.")

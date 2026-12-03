@@ -9,7 +9,7 @@ to change what, and how to check a change.
 quantum_graphs/
   __init__.py          public API (classes with unambiguous names, options, layouts, stats)
   core/
-    config.py          options verbose / show / n_workers, log(), show_figure()
+    config.py          options verbose / n_workers, log()
     topology.py        Topology (graph.topology): bonds (i, p, j, q, L) and leads as
                        validated read-only arrays, directed bonds d / d + B, lookups
     vertices.py        directional_coupler_matrix, neumann_matrix, PASS_THROUGH,
@@ -46,14 +46,17 @@ quantum_graphs/
   stats/               spectral.py (pure functions: weyl_staircase, unfold, number_variance,
                        spectral_rigidity), rmt.py (nnsd, tabulated and exact RMT curves, data/),
                        localization.py (bond intensities, entropy, IPR)
-  plotting/            style.py (figure style, axis helpers, save_figure, box_ticks);
+  plotting/            style.py (the plotting contract, PAPER_RC / paper_style, new_axes,
+                       axis helpers, box_ticks); statistics.py (plot_nnsd /
+                       plot_number_variance / plot_spectral_rigidity of any spectrum);
                        localization_plots.py (plot_entropy / plot_ipr of closed and open
                        graphs from their mode_localization); drawing.py (BondPaths: one
                        curve per bond -- segment, Bézier arcs for parallel bonds, teardrops
                        for loops -- and the draw_* primitives, all sized from the drawing:
                        vertex_radius, text as paths in data units); topology_plot.py (the
                        single plot_graph shared by every class); spectral_plots.py
-                       (staircase, NNSD, Σ² / Δ₃, length spectrum of closed and open graphs)
+                       (staircase, NNSD, Σ² / Δ₃, length spectrum of closed and open
+                       graphs: select and unfold the levels, then call statistics.py)
   layouts.py           reference geometries; remove_access_coupler
   dispersion.py        load_mpb_indices / plot_mpb_indices_vs_k / apply_index_scaling
 ```
@@ -82,11 +85,16 @@ specific to their point of view.
    fingerprint samples every function of k at 9 wavenumbers of the window.
 4. **Plots** draw every bond along `graph.bond_paths` (geometry only, for
    figures; the physics uses the bond lengths). Every plotting method takes
-   `show=None`, saves with `plotting.style.save_figure` and, when it created
-   the figure, ends with `show_figure(fig, show)`: shown, or that figure
-   closed (never the caller's); given an `ax`, it neither saves nor shows.
-   It returns its figure(s). Messages go through `log()` or `print`
-   guarded by a resolved `verbose`.
+   `ax=None` (`axs=None` for several panels), gets its figure from
+   `plotting.style.new_axes` (the caller's, or a new one sized from
+   `rcParams["figure.figsize"]`), draws one figure and returns `(fig, ax)`
+   (`(fig, axs)`; animations their `FuncAnimation`). It never calls
+   `plt.show()`, `plt.close()` or `savefig`, and sets no font or tick size
+   (rcParams; `paper_style()` for the paper look). Its data come from a public
+   computing method (`unfolded_spectrum`, `sigma2`, `length_spectrum`,
+   `S_on_grid`, `mode_localization`, `evolve_rho`...).
+   `tests/test_plotting.py` checks this contract for every method. Messages
+   go through `log()` or `print` guarded by a resolved `verbose`.
 
 ## Extending
 
@@ -99,8 +107,10 @@ specific to their point of view.
 * **A new analysis of a spectrum**: a pure function in `stats/spectral.py`
   (arrays in, arrays out), then a thin method of `core/spectral_stats.py`
   that takes the selected levels (`_stats_levels(spectrum, sector,
-  wavelength_range)`, Weyl length `weyl_length(sector)`) and a plot in
-  `plotting/spectral_plots.py`. Test the function on an analytic case.
+  wavelength_range)`, Weyl length `weyl_length(sector)`) and a plot: a
+  function of the arrays in `plotting/statistics.py` (`ax=None`, returns
+  `(fig, ax)`) and a method in `plotting/spectral_plots.py` that selects the
+  levels and calls it. Test the function on an analytic case.
 * **A new cached computation**: build the file name from the parameters,
   call `use_cache` / `write_cache_meta` with the full parameter dict.
 * **A new graph class**: inherit `GraphBase`, call `_setup_topology`,
@@ -109,7 +119,7 @@ specific to their point of view.
 ## Validation
 
 * `pytest` — fast suite (~30 s): analytic cases, physical invariants,
-  validation errors, cache behaviour, plotting smoke tests.
+  validation errors, cache behaviour, plotting contract (test_plotting.py).
 * `pytest -m slow` — GOE ensemble validation of the Δ₃ estimators and
   non-regression: `tests/reference/generate_reference.py` recomputes 271
   quantities on nine reference graphs and `compare_reference.py` compares them

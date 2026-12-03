@@ -7,17 +7,17 @@ curvature d²T/dk² of a transmission T(k) = |S_ij(k)|² sampled on a real k gri
 
 ``find_experimental_resonances`` returns (and stores in ``exp_spectrum``) the
 peak wavenumbers; S_ij(k) and the peaks are cached next to the graph.
+``plot_experimental_resonances`` draws T and its derivatives with the peaks.
 """
 
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import find_peaks
 
-from ..core.config import log, resolve, show_figure
+from ..core.config import log, resolve
 from ..core.persistence import use_cache, write_cache_meta
-from ..plotting.style import box_ticks, save_figure
+from ..plotting.style import box_ticks, check_axes, new_axes
 
 
 def derivatives_uniform(x, y):
@@ -93,17 +93,19 @@ def _exclude_near(lam_um, exclude_nm, tol_nm, verbose):
 
 def _three_panel(x, T, d1, d2, component, peaks=None, title=None, xlim=None,
                  xlabel="Wavelength (µm)", d1label=r"$d/d\lambda$ (arb.)",
-                 d2label=r"$d^2/d\lambda^2$ (arb.)"):
+                 d2label=r"$d^2/d\lambda^2$ (arb.)", axs=None):
     """T (top), its first and second derivatives (below) on a shared x axis,
-    with red stars at ``peaks``. Returns the figure."""
+    with red stars at ``peaks``. Returns ``(fig, axs)``."""
     i, j = component
-    fig, axes = plt.subplots(3, 1, figsize=(10, 10), sharex=True,
-                             gridspec_kw={"height_ratios": [2, 1, 1]}, layout="constrained")
-    fig.get_layout_engine().set(hspace=0.0)
+    fig, axs, created = new_axes(axs, scale=(1.0, 1.25), nrows=3, ncols=1, sharex=True,
+                                 gridspec_kw={"height_ratios": [2, 1, 1]}, layout="constrained")
+    axes = check_axes(axs, 3, "plot_experimental_resonances")
+    if created:
+        fig.get_layout_engine().set(hspace=0.0)
     curves = [np.asarray(c, dtype=float).ravel() for c in (T, d1, d2)]
     for ax, y, ylabel in zip(axes, curves, (rf"$|S_{{{i}{j}}}|^2$", d1label, d2label), strict=True):
         ax.plot(x, y, "k-", lw=1.5)
-        ax.set_ylabel(ylabel, fontsize=22)
+        ax.set_ylabel(ylabel)
         lo, hi = float(np.nanmin(y)), float(np.nanmax(y))
         if np.isfinite(lo) and np.isfinite(hi):
             margin = 0.05 * (hi - lo) if hi > lo else 0.05
@@ -112,10 +114,10 @@ def _three_panel(x, T, d1, d2, component, peaks=None, title=None, xlim=None,
             ax.plot(peaks, np.interp(peaks, x, y), "r*", markersize=14)
         box_ticks(ax)
     if title is not None:
-        axes[0].set_title(title, fontsize=18)
-    axes[-1].set_xlabel(xlabel, fontsize=22)
+        axes[0].set_title(title)
+    axes[-1].set_xlabel(xlabel)
     axes[-1].set_xlim(*(xlim if xlim is not None else (np.min(x), np.max(x))))
-    return fig
+    return fig, axs
 
 
 class ExperimentalMixin:
@@ -142,13 +144,9 @@ class ExperimentalMixin:
         manual_lambda_peaks=None,
         exclude_lambda_peaks=None,
         exclude_tol_nm: float = 2e-4,
-        plot: bool = False,
         cache: bool = True,
-        save_fig: bool = False,
         overwrite: bool = False,
         verbose: bool = None,
-        file_format: str = "pdf",
-        show: bool = None,
     ):
         """
         Resonances from the peaks of d²T/dk², T(k) = |S_ij(k)|² on a uniform
@@ -172,13 +170,12 @@ class ExperimentalMixin:
             Wavelengths (µm) added to the detected peaks (those inside the window).
         exclude_lambda_peaks : list of float or None
             Wavelengths (nm) whose peaks are removed, within ``exclude_tol_nm``.
-        plot : bool
-            Draw T and its derivatives vs λ (full window, and a 20 nm zoom
-            without and with markers) and vs k; ``save_fig`` saves them.
         cache : bool
             Load / save S_ij(k) and the peaks next to the graph (verified
             against the physics fingerprint; ``overwrite`` recomputes).
-        verbose, file_format, show
+        verbose : bool or None
+
+        ``plot_experimental_resonances`` then draws T, its derivatives and the peaks.
 
         Returns
         -------
@@ -207,35 +204,26 @@ class ExperimentalMixin:
                                 f"experimental_resonances_d2dk2__S{i}{j}__{grid_tag}__"
                                 f"{peak_tag}.npy")
 
-        k_res = None
+        S_path = os.path.join(self.save_path, f"cache_Sij__S{i}{j}__{grid_tag}.npz")
+        self._exp_curve_args = (k_real, k_imag, component, S_path, S_params, cache,
+                                float(amp_threshold))
         if cache and use_cache(res_path, self.fingerprint, res_params, overwrite,
                                label="experimental resonances"):
-            k_res = np.load(res_path)
+            self.exp_spectrum = np.load(res_path)
             log(f"✓ Loaded experimental resonances from file: {res_path}", verbose=verbose)
-        if k_res is not None and not plot:
-            self.exp_spectrum = k_res
             return self.exp_spectrum
 
-        S_path = os.path.join(self.save_path, f"cache_Sij__S{i}{j}__{grid_tag}.npz")
         S_ij = self._component_on_grid(k_real, k_imag, component, S_path, S_params,
                                        cache, overwrite, verbose)
-        T = np.abs(S_ij) ** 2
-        _, dT_dk, d2T_dk2 = derivatives_uniform(k_real, T)
-
-        if k_res is None:
-            k_res = self._curvature_peaks(k_real, d2T_dk2, prominence, distance, amp_threshold,
-                                          manual_lambda_peaks, exclude_lambda_peaks,
-                                          exclude_tol_nm, verbose)
-            if cache:
-                np.save(res_path, k_res)
-                write_cache_meta(res_path, self.fingerprint, res_params)
-                log(f"✓ Experimental resonances saved to {res_path}", verbose=verbose)
+        _, _, d2T_dk2 = derivatives_uniform(k_real, np.abs(S_ij) ** 2)
+        k_res = self._curvature_peaks(k_real, d2T_dk2, prominence, distance, amp_threshold,
+                                      manual_lambda_peaks, exclude_lambda_peaks,
+                                      exclude_tol_nm, verbose)
+        if cache:
+            np.save(res_path, k_res)
+            write_cache_meta(res_path, self.fingerprint, res_params)
+            log(f"✓ Experimental resonances saved to {res_path}", verbose=verbose)
         self.exp_spectrum = np.asarray(k_res, dtype=float)
-
-        if plot:
-            self._plot_experimental(k_real, T, dT_dk, d2T_dk2, component, amp_threshold,
-                                    f"{grid_tag}__{peak_tag}", save_fig, file_format,
-                                    verbose, show)
         return self.exp_spectrum
 
     def _component_on_grid(self, k_real, k_imag, component, path, params, cache, overwrite,
@@ -292,49 +280,53 @@ class ExperimentalMixin:
                 verbose=verbose)
         return np.sort(2.0 * np.pi / lam_um)
 
-    def _plot_experimental(self, k_real, T, dT_dk, d2T_dk2, component, amp_threshold, tag,
-                           save_fig, file_format, verbose, show):
-        """λ-domain figures (full window, 20 nm zoom without / with markers) and
-        the k-domain figure of T and its derivatives, peaks as red stars."""
+    def plot_experimental_resonances(self, x="wavelength", xlim=None, show_peaks=True,
+                                     verbose=None, axs=None):
+        """
+        T = |S_ij|² (top) and its first and second derivatives on the grid of
+        the last ``find_experimental_resonances``, with its peaks as red stars.
+
+        Parameters
+        ----------
+        x : {"wavelength", "k"}
+            Horizontal axis: λ (µm; derivatives d/dλ) or k (µm⁻¹; d/dk).
+        xlim : (float, float) or None
+            Window in the units of ``x`` (default: the whole grid), e.g. a zoom.
+        show_peaks : bool
+        verbose : bool or None
+        axs : sequence of 3 Axes or None
+
+        Returns
+        -------
+        fig, axs
+        """
+        if x not in ("wavelength", "k"):
+            raise ValueError("x must be 'wavelength' or 'k'.")
+        if getattr(self, "_exp_curve_args", None) is None:
+            raise RuntimeError("Run find_experimental_resonances() first.")
+        verbose = resolve("verbose", verbose)
+        k_real, k_imag, component, S_path, S_params, cache, amp_threshold = self._exp_curve_args
+        S_ij = self._component_on_grid(k_real, k_imag, component, S_path, S_params, cache,
+                                       False, verbose)
+        T = np.abs(S_ij) ** 2
+        _, dT_dk, d2T_dk2 = derivatives_uniform(k_real, T)
         i, j = component
-        lam_min, lam_max = self.wavelength_range
-        k_res = np.asarray(self.exp_spectrum, dtype=float)
-        lam_res = np.sort(2.0 * np.pi / k_res)
-        dT_dlam, d2T_dlam2 = derivatives_k_to_lambda(k_real, dT_dk, d2T_dk2)
-        lam = (2.0 * np.pi / k_real)[::-1]
-        curves = (T[::-1], dT_dlam[::-1], d2T_dlam2[::-1])
-
-        if lam_max - lam_min > 0.02:
-            centre = 0.5 * (lam_max + lam_min)
-            zoom = (centre - 0.01, centre + 0.01)
+        k_res = np.sort(np.asarray(self.exp_spectrum, dtype=float))
+        if x == "wavelength":
+            dT_dlam, d2T_dlam2 = derivatives_k_to_lambda(k_real, dT_dk, d2T_dk2)
+            xv = (2.0 * np.pi / k_real)[::-1]
+            curves = (T[::-1], dT_dlam[::-1], d2T_dlam2[::-1])
+            peaks = np.sort(2.0 * np.pi / k_res)
+            labels = {}
+            title = (rf"$T = |S_{{{i}{j}}}|^2$ and derivatives vs $\lambda$, "
+                     rf"peaks of $d^2T/dk^2$ (thr={amp_threshold:g})")
         else:
-            zoom = (lam_min, lam_max)
-        in_zoom = lam_res[(lam_res >= zoom[0]) & (lam_res <= zoom[1])]
-        zoom_tag = f"lam{_tag(zoom[0])}-{_tag(zoom[1])}"
-        grid_free_tag = tag.split("__", 1)[1]      # tag without the window
-
-        figures = [
-            (_three_panel(lam, *curves, component, lam_res, xlim=(lam_min, lam_max),
-                          title=rf"Spectrum + derivatives vs $\lambda$ (S$_{{{i}{j}}}$), "
-                                rf"peaks from $d^2T/dk^2$ (thr={amp_threshold:g})"),
-             f"Spectrum_3panel_lambda__d2dk2__S{i}{j}__{tag}", "λ full-range 3-panel"),
-            (_three_panel(lam, *curves, component, None, xlim=zoom,
-                          title=f"Zoom vs λ (no markers) [{zoom[0]:.3f}, {zoom[1]:.3f}] µm"),
-             f"Zoom_3panel_lambda_nopeaks__S{i}{j}__{zoom_tag}__{grid_free_tag}",
-             "λ zoom (no markers)"),
-            (_three_panel(lam, *curves, component, in_zoom, xlim=zoom,
-                          title=f"Zoom vs λ (with markers) [{zoom[0]:.3f}, {zoom[1]:.3f}] µm"),
-             f"Zoom_3panel_lambda_peaks__S{i}{j}__{zoom_tag}__{grid_free_tag}",
-             "λ zoom (with markers)"),
-            (_three_panel(k_real, T, dT_dk, d2T_dk2, component, k_res,
-                          title=rf"Spectrum + derivatives vs $k$ (S$_{{{i}{j}}}$), "
-                                "markers at extracted resonances",
-                          xlabel=r"$k$ (µm$^{-1}$)", d1label=r"$dT/dk$ (arb.)",
-                          d2label=r"$d^2T/dk^2$ (arb.)"),
-             f"Spectrum_3panel_k__d2dk2__S{i}{j}__{tag}", "k full-range 3-panel"),
-        ]
-        for fig, name, what in figures:
-            if save_fig:
-                save_figure(fig, self.save_path, f"{name}.{file_format}", what, verbose)
-            show_figure(fig, show)
-        return [fig for fig, _, _ in figures]
+            xv, curves, peaks = k_real, (T, dT_dk, d2T_dk2), k_res
+            labels = dict(xlabel=r"$k$ (µm$^{-1}$)", d1label=r"$dT/dk$ (arb.)",
+                          d2label=r"$d^2T/dk^2$ (arb.)")
+            title = (rf"$T = |S_{{{i}{j}}}|^2$ and derivatives vs $k$, "
+                     rf"peaks of $d^2T/dk^2$ (thr={amp_threshold:g})")
+        if xlim is not None:
+            peaks = peaks[(peaks >= xlim[0]) & (peaks <= xlim[1])]
+        return _three_panel(xv, *curves, component, peaks if show_peaks else None,
+                            title=title, xlim=xlim, axs=axs, **labels)

@@ -12,9 +12,9 @@ interpolation; ``apply_index_scaling`` multiplies both indices by a factor.
 
 import os
 import numpy as np
-import matplotlib.pyplot as plt
 
-from .core.config import log, show_figure
+from .core.config import log
+from .plotting.style import box_ticks, check_axes, new_axes
 from scipy.interpolate import interp1d
 
 
@@ -71,11 +71,11 @@ def load_mpb_indices(neff_npz_path: str, ng_npz_path: str):
 
 def plot_mpb_indices_vs_k(k_neff, neff_raw, neff_func,
                            k_ng, ng_raw, ng_func,
-                           n_plot=10_000, show=None):
+                           n_plot=10_000, axs=None):
     """
     Two-panel figure: neff(k) on top, ng(k) on bottom, shared k-axis — the
-    tabulated points and their interpolants (outputs of ``load_mpb_indices``).
-    ``show`` (default: the ``show`` option) shows the figure, closed otherwise.
+    tabulated points and their interpolants (outputs of ``load_mpb_indices``),
+    drawn into ``axs`` (two Axes) when given.
 
     Returns
     -------
@@ -85,28 +85,22 @@ def plot_mpb_indices_vs_k(k_neff, neff_raw, neff_func,
     k_max = float(max(np.max(k_neff), np.max(k_ng)))
     k_plot = np.linspace(k_min, k_max, int(n_plot))
 
-    fig, (ax1, ax2) = plt.subplots(
-        2, 1, figsize=(8, 8), sharex=True, layout="constrained",
-    )
+    fig, axs, _ = new_axes(axs, scale=(0.8, 1.0), nrows=2, ncols=1, sharex=True,
+                           layout="constrained")
+    ax1, ax2 = check_axes(axs, 2, "plot_mpb_indices_vs_k")
 
     ax1.plot(k_neff, neff_raw, "o", color="gray", alpha=0.5, label="MPB data")
     ax1.plot(k_plot, neff_func(k_plot), "-", color="black", lw=2, label="Interpolated")
-    ax1.set_ylabel(r"$n_\mathrm{eff}(k)$", fontsize=22)
+    ax1.set_ylabel(r"$n_\mathrm{eff}(k)$")
 
     ax2.plot(k_ng, ng_raw, "o", color="gray", alpha=0.5, label="MPB data")
     ax2.plot(k_plot, ng_func(k_plot), "-", color="black", lw=2, label="Interpolated")
-    ax2.set_xlabel(r"$k$ (µm$^{-1}$)", fontsize=22)
-    ax2.set_ylabel(r"$n_g(k)$", fontsize=22)
+    ax2.set_xlabel(r"$k$ (µm$^{-1}$)")
+    ax2.set_ylabel(r"$n_g(k)$")
 
     for ax in (ax1, ax2):
-        ax.minorticks_on()
-        ax.tick_params(axis="both", which="major", direction="in",
-                       length=6, width=2, labelsize=20, top=True, right=True)
-        ax.tick_params(axis="both", which="minor", direction="in",
-                       length=3, width=1.5, top=True, right=True)
-        ax.legend(fontsize=18, frameon=False)
-
-    show_figure(fig, show)
+        box_ticks(ax)
+        ax.legend(frameon=False)
     return fig, (ax1, ax2)
 
 

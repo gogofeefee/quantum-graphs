@@ -34,6 +34,7 @@ See also: config_nconst.py
 import os
 import sys
 import numpy as np
+import matplotlib.pyplot as plt
 
 try:
     _here = os.path.dirname(os.path.abspath(__file__))
@@ -94,7 +95,8 @@ k_neff, neff_raw, neff_func, k_ng, ng_raw, ng_func = load_mpb_indices(neff_npz, 
 if True:
     plot_mpb_indices_vs_k(k_neff, neff_raw, neff_func,
                            k_ng,   ng_raw,   ng_func,
-                           n_plot=10_000, show=True)
+                           n_plot=10_000)
+    plt.show()
 
 
 # ============================================================================
@@ -140,8 +142,11 @@ print(f"  Save path    : {graph.save_path}\n")
 # ============================================================================
 
 if True:
-    graph.plot_graph(show_lengths=True,  save_fig=True, file_format="pdf")
-    graph.plot_graph(show_lengths=False, save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_graph(show_lengths=True)
+    fig.savefig(graph.figure_path("graph_lengths.pdf"))
+    fig, _ = graph.plot_graph(show_lengths=False)
+    fig.savefig(graph.figure_path("graph.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -162,11 +167,13 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_zeta_B(wavelength_range=None, N_plot=500_000, spectrum=None,
-                      save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_zeta_B(wavelength_range=None, N_plot=500_000, spectrum=None)
+    fig.savefig(graph.figure_path("zeta_B.pdf"))
     xlim_zoom = (1.51, 1.53)
-    graph.plot_zeta_B(wavelength_range=xlim_zoom, N_plot=100_000, spectrum=spectrum,
-                      save_fig=True, file_format="pdf", xlim=xlim_zoom)
+    fig, _ = graph.plot_zeta_B(wavelength_range=xlim_zoom, N_plot=100_000, spectrum=spectrum,
+                               xlim=xlim_zoom)
+    fig.savefig(graph.figure_path("zeta_B_zoom.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -176,8 +183,9 @@ if True:
 if True:
     for mode_idx in [0, 5]:
         a_in = graph.compute_wavefunction(spectrum[mode_idx], tol=1e-4)
-        graph.plot_wavefunction(a_in=a_in, k=spectrum[mode_idx],
-                                save_fig=True, file_format="pdf")
+        fig, _ = graph.plot_wavefunction(a_in=a_in, k=spectrum[mode_idx])
+        fig.savefig(graph.figure_path(f"wavefunction_mode{mode_idx}.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -185,8 +193,11 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_entropy(wavelength_range=None, save_fig=True, file_format="pdf")
-    graph.plot_ipr(wavelength_range=None,     save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_entropy(wavelength_range=None)
+    fig.savefig(graph.figure_path("entropy.pdf"))
+    fig, _ = graph.plot_ipr(wavelength_range=None)
+    fig.savefig(graph.figure_path("ipr.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -196,27 +207,44 @@ if True:
 if True:
     wavelength_range_stats = None
 
-    graph.plot_staircase_function(
-        plot_weyl=True, weyl_diff=True, 
+    fig, _ = graph.plot_staircase_function(
+        plot_weyl=True,
         wavelength_range=wavelength_range_stats,
-        save_fig=True, file_format="pdf",
     )
-    graph.short_range_correlations(
+    fig.savefig(graph.figure_path("staircase.pdf"))
+    fig, _ = graph.plot_weyl_difference(wavelength_range=wavelength_range_stats)
+    fig.savefig(graph.figure_path("weyl_difference.pdf"))
+    fig, _ = graph.plot_nnsd(
         width=0.1, xlim=(0, 3),
-        plot_wigner=["goe", "gue", "poissonian"],
+        ensembles=["goe", "gue", "poissonian"],
         color_list=["r-", "g--", "b-."],
-        cumulative_spacing=True, 
         wavelength_range=wavelength_range_stats,
-        yscale="linear", save_fig=True, file_format="pdf",
+        yscale="linear",
     )
-    graph.long_range_correlations(
+    fig.savefig(graph.figure_path("nnsd.pdf"))
+    fig, _ = graph.plot_nnsd(
+        width=0.1, xlim=(0, 3),
+        ensembles=["goe", "gue", "poissonian"],
+        color_list=["r-", "g--", "b-."],
+        wavelength_range=wavelength_range_stats,
+        cumulative=True,
+    )
+    fig.savefig(graph.figure_path("nnsd_cumulative.pdf"))
+    fig, _ = graph.plot_number_variance(
         L_max=10, L_step=0.1,
-        plot_wigner=["goe", "gue", "poissonian"],
+        ensembles=["goe", "gue", "poissonian"],
         color_list=["r-", "g--", "b-."],
-        correlation_type="both", 
         wavelength_range=wavelength_range_stats,
-        save_fig=True, file_format="pdf",
     )
+    fig.savefig(graph.figure_path("number_variance.pdf"))
+    fig, _ = graph.plot_spectral_rigidity(
+        L_max=10, L_step=0.1,
+        ensembles=["goe", "gue", "poissonian"],
+        color_list=["r-", "g--", "b-."],
+        wavelength_range=wavelength_range_stats,
+    )
+    fig.savefig(graph.figure_path("spectral_rigidity.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -224,9 +252,9 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_length_spectrum(
+    fig, _ = graph.plot_length_spectrum(
         L_max    = 3000,
         n_points = 100_000,
-        save_fig = True,
-        file_format = "pdf",
     )
+    fig.savefig(graph.figure_path("length_spectrum.pdf"))
+    plt.show()

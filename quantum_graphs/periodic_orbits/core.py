@@ -57,10 +57,10 @@ Records
 # Imports
 # ======================================================================
 
-from ..core.config import log, resolve, show_figure
+from ..core.config import log, resolve
 from ..core.base import GraphBase
 from ..core.persistence import topology_hash
-from ..plotting.style import save_figure
+from ..plotting.style import new_axes
 from ..plotting.topology_plot import TopologyPlotMixin
 import warnings
 import csv
@@ -70,7 +70,6 @@ from collections import OrderedDict
 
 import numpy as np
 import matplotlib.patches as mpatches
-import matplotlib.pyplot as plt
 from matplotlib.path import Path as MplPath
 
 
@@ -216,10 +215,7 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
         show_lengths: bool = False,
         show_port_markers: bool = True,
         xl: bool = False,
-        save_fig: bool = False,
-        file_format: str = "svg",
         title=None,
-        show=None,
         **kwargs,
     ):
         """
@@ -239,12 +235,9 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
         fig, ax
         """
         kwargs.setdefault("size", 1.8 if xl else 1.0)
-        suffix = "XL" if xl else None
         return TopologyPlotMixin.plot_graph(
             self, show_lengths=show_lengths, show_port_markers=show_port_markers,
-            bond_color="lightgray", ax=ax, title=title,
-            save_fig=save_fig, file_format=file_format, filename_suffix=suffix, show=show,
-            **kwargs)
+            bond_color="lightgray", ax=ax, title=title, **kwargs)
 
     # ==================================================================
     # Canonicalization (rotation + reversal invariance)
@@ -604,8 +597,6 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
         name,
         color=None,
         ax=None,
-        save_fig=False,
-        file_format="svg",
         show_lengths=False,
         show_port_markers=True,
         linewidth=6.5,
@@ -613,7 +604,6 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
         shrink_frac=0.18,
         xl=False,
         title=None,
-        show=None,
     ):
         """
         Plot the graph topology with a periodic orbit overlaid as directed
@@ -632,13 +622,10 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
         color : str or None
             Arrow color. Defaults to a dark red ("#7a1f1f").
         ax : matplotlib.axes.Axes or None
-        save_fig : bool
-        file_format : str
         show_lengths : bool
         show_port_markers : bool
             Whether to draw the blue/orange port-marker disks (as in
-            plot_graph). save_fig filenames are tagged accordingly so both
-            variants can be saved side by side.
+            plot_graph).
         linewidth : float
         offset_ratio : float
             Lateral offset of the orbit arrows relative to the underlying
@@ -655,8 +642,6 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
             markers, and the orbit arrows themselves) for figures that
             will be shrunk very small in a paper. Off by default.
         title : str or None
-        show : bool or None
-            Show the figure (default: the ``show`` option); not used with ``ax``.
 
         Returns
         -------
@@ -671,12 +656,9 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
         color = color if color is not None else "#7a1f1f"
         scale = 1.8 if xl else 1.0
 
-        created = ax is None
-        if created:
-            fig, ax = plt.subplots(figsize=(10, 8))
+        fig, ax, created = new_axes(ax)
         fig, ax = self.plot_graph(
-            ax=ax, show_lengths=show_lengths,
-            show_port_markers=show_port_markers, xl=xl, save_fig=False,
+            ax=ax, show_lengths=show_lengths, show_port_markers=show_port_markers, xl=xl,
         )
         paths = self.bond_paths
         t = self.topology
@@ -710,17 +692,8 @@ class PeriodicOrbits(GraphBase, TopologyPlotMixin):
             ax.add_patch(patch)
 
         if title is not None:
-            ax.set_title(title, fontsize=14)
+            ax.set_title(title)
         if created:
             fig.tight_layout(pad=1.0)
 
-        if save_fig:
-            safe_name = record["name"].replace("/", "_")
-            marker_tag = "port_markers" if show_port_markers else "no_markers"
-            xl_tag = "_XL" if xl else ""
-            save_figure(fig, self.save_path,
-                        f"{self.name}_orbit_{safe_name}_{marker_tag}{xl_tag}.{file_format}",
-                        "Orbit plot", pad_inches=0)
-        if created:
-            show_figure(fig, show)
         return fig, ax

@@ -20,15 +20,20 @@ stats             unfolding, NNSD, Σ², Δ₃ and random-matrix reference curve
 layouts           ready-made geometries and graph transformations
 core              topology, vertex matrices, bond scattering model, caches, options
 
-Options: ``set_options(verbose=False, show=False)`` (or the ``options``
-context manager) silences messages and ``plt.show()``.
+plotting          paper_style() and the NNSD / Σ² / Δ₃ plots of any spectrum
+
+Every plotting method returns ``(fig, ax)`` (or ``(fig, axs)``), draws into
+``ax=`` when given, and never shows, saves or closes a figure: call
+``plt.show()`` / ``fig.savefig(...)`` yourself. Options:
+``set_options(verbose=False)`` (or the ``options`` context manager) silences
+progress messages.
 """
 
 __version__ = "2.0.0"
 
 from .core.config import get_option, options, set_options
 from .core.vertices import directional_coupler_matrix, neumann_matrix, PASS_THROUGH
-from . import layouts, stats
+from . import layouts, plotting, stats
 from .closed_graphs import ClosedGraphs
 from .closed_graphs import DirectionalGraphs as ClosedDirectionalGraphs
 from .open_graphs import OpenGraphs
@@ -40,7 +45,7 @@ from .stats import nnsd, sigma2_rmt, delta3_rmt
 __all__ = [
     "__version__", "get_option", "options", "set_options",
     "directional_coupler_matrix", "neumann_matrix", "PASS_THROUGH",
-    "layouts", "stats",
+    "layouts", "plotting", "stats",
     "ClosedGraphs", "ClosedDirectionalGraphs", "OpenGraphs", "OpenDirectionalGraphs",
     "ClassicalGraphs", "DirectionalClassicalGraphs", "PeriodicOrbits",
     "nnsd", "sigma2_rmt", "delta3_rmt",

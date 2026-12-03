@@ -8,10 +8,9 @@ Animated visualisation of the Perron-Frobenius evolution:
   - "flow" style: smooth motion + fade-out/fade-in between steps.
 """
 
-from ...core.config import log, show_figure
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation, PillowWriter, FFMpegWriter
+from matplotlib.animation import FuncAnimation
 
 
 class AnimationMixin:
@@ -60,7 +59,7 @@ class AnimationMixin:
         """Clear ax and redraw the background graph."""
         ax.clear()
         self.plot_graph(ax=ax, show_lengths=False, show_port_markers=show_port_markers,
-                        title=None, save_fig=False)
+                        title=None)
 
     # ==================================================================
     # Single-frame drawing
@@ -186,7 +185,7 @@ class AnimationMixin:
             ax.text(
                 0.08, 0.97, step_label,
                 transform=ax.transAxes,
-                ha="left", va="bottom", fontsize=13,
+                ha="left", va="bottom", fontsize="medium",
                 bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="0.7", alpha=0.85),
                 zorder=20, clip_on=False,
             )
@@ -216,7 +215,7 @@ class AnimationMixin:
         ax.text(
             0.08, 0.97, step_label,
             transform=ax.transAxes,
-            ha="left", va="bottom", fontsize=13,
+            ha="left", va="bottom", fontsize="medium",
             bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="0.7", alpha=0.85),
             zorder=20, clip_on=False,
         )
@@ -257,11 +256,7 @@ class AnimationMixin:
         title=None,
         repeat=False,
         blit=False,
-        save_animation=False,
-        filename=None,
-        writer="mp4",
-        dpi=200,
-        show=None,
+        ax=None,
     ):
         """
         Animate the Perron-Frobenius evolution of rho.
@@ -279,26 +274,22 @@ class AnimationMixin:
         n_steps : int
         style : "flow" or "step"
         rho_max_mode : "global" | "fixed" | "frame"
-        save_animation : bool
-        writer : "mp4" or "gif"
-        filename : str or None
-        show : bool or None
-            Play the animation in a window (default: the ``show`` option);
-            otherwise its figure is closed once saved.
+        ax : Axes or None
+            Axes to animate (default: a new figure of ``figsize``).
 
         Returns
         -------
         anim : FuncAnimation
-        trajectory : np.ndarray, shape (n_steps+1, 2B)
+            Keep a reference to it while it plays. Save it with
+            ``anim.save(graph.figure_path("rho.mp4"))`` (or ``.gif``; frame
+            rate ``fps``); the trajectory itself is ``evolve_rho(rho0, n_steps,
+            trajectory=True)``.
         """
         if n_steps < 0:
             raise ValueError("n_steps must be >= 0.")
         style = str(style).lower()
         if style not in {"flow", "step"}:
             raise ValueError("style must be 'flow' or 'step'.")
-        writer = str(writer).lower()
-        if writer not in {"mp4", "gif"}:
-            raise ValueError("writer must be 'mp4' or 'gif'.")
 
         trajectory = self.evolve_rho(rho0, n_steps, k=k, trajectory=True,
                                      normalize_input=normalize_input)
@@ -355,8 +346,11 @@ class AnimationMixin:
             rho_color=rho_color,
         )
 
-        fig, ax = plt.subplots(figsize=figsize)
-        fig.tight_layout()
+        if ax is None:
+            fig, ax = plt.subplots(figsize=figsize)
+            fig.tight_layout()
+        else:
+            fig = ax.figure
 
         def _update(frame_idx):
             mode, n, sub = frame_records[frame_idx]
@@ -416,21 +410,4 @@ class AnimationMixin:
             blit=blit,
         )
 
-        if save_animation:
-            if filename is None:
-                ext = "mp4" if writer == "mp4" else "gif"
-                filename = f"rho_animation_{style}.{ext}"
-            out = self.save_path / filename
-            if writer == "mp4":
-                try:
-                    anim.save(out, writer=FFMpegWriter(fps=fps), dpi=dpi)
-                except Exception as e:
-                    raise RuntimeError(
-                        f"Failed to save mp4 (is ffmpeg installed?). Error: {e}"
-                    )
-            else:
-                anim.save(out, writer=PillowWriter(fps=fps), dpi=dpi)
-            log(f"✓ Animation saved to: {out}")
-
-        show_figure(fig, show)
-        return anim, trajectory
+        return anim

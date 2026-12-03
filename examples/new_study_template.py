@@ -8,16 +8,19 @@ Template for a new study — copy this file into your own folder and edit it.
 3. Run any of the analyses below; every expensive result is cached next to
    this script (``<name>/<parameters>/``) together with a ``.meta.json``
    record of the parameters, and recomputed automatically if they change.
+4. Figures: every ``plot_*`` method returns ``(fig, ax)`` and draws into
+   ``ax=`` when given; nothing is shown or saved for you
+   (``fig.savefig(graph.figure_path("name.pdf"))``, ``plt.show()``).
+   ``with qg.plotting.paper_style():`` gives the large fonts of the paper.
 
 Requires ``pip install -e /path/to/quantum-graphs`` (or put the repository
 root on ``sys.path``).
 """
 
-import numpy as np
+import matplotlib.pyplot as plt
 
 import quantum_graphs as qg
 
-# qg.set_options(show=False)          # no plt.show() (batch runs)
 # qg.set_options(verbose=False)       # no progress messages
 
 # ============================================================================
@@ -56,13 +59,20 @@ couplings = 0.5                      # float, list, dict {vertex: C} or function
 if True:
     g = qg.ClosedDirectionalGraphs(**layout, couplings=couplings, **physics,
                                    name="my_graph_closed")
-    g.plot_graph(show_lengths=True, show_port_markers=True, save_fig=True)
     spectrum, degeneracies = g.compute_spectrum()
     print(f"{spectrum.size} levels, Weyl estimate {g.weyl_count():.1f}")
-    g.plot_wavefunction(a_in=g.compute_wavefunction(spectrum[0]), k=spectrum[0], save_fig=True)
-    g.short_range_correlations(plot_wigner=["goe", "gue", "poissonian"], save_fig=True)
-    g.long_range_correlations(L_max=5, L_step=0.1, plot_wigner=["goe", "poissonian"],
-                              save_fig=True)
+
+    # one figure, four panels: each method draws into the axes it is given
+    fig, axs = plt.subplots(2, 2, figsize=(12, 10), layout="constrained")
+    g.plot_graph(show_lengths=True, show_port_markers=True, ax=axs[0, 0])
+    g.plot_wavefunction(a_in=g.compute_wavefunction(spectrum[0]), k=spectrum[0], ax=axs[0, 1])
+    g.plot_nnsd(ensembles=["goe", "gue", "poissonian"], ax=axs[1, 0])
+    g.plot_number_variance(L_max=5, L_step=0.1, ensembles=["goe", "poissonian"], ax=axs[1, 1])
+    fig.savefig(g.figure_path("overview.pdf"))
+
+    # the data behind the panels
+    x = g.unfolded_spectrum()                    # unfolded levels (unit mean spacing)
+    L, sigma2 = g.sigma2(L_max=5, L_step=0.1)
 
 # ============================================================================
 #  4. Open graph: make vertex 0 an access coupler with two leads
@@ -80,8 +90,10 @@ if False:
                                  **physics, name="my_graph_open")
     print(o.count_resonances(im_min=-1e-3, im_max=0.0))   # how deep the resonances go (< 1 s)
     resonances, _ = o.find_resonances(im_min=-1e-4, im_max=0.0)
-    o.plot_S_amplitude(*physics["wavelength_range"], n_points=200_000, components=(1, 0),
-                       spectrum=o.best_spectrum, save_fig=True)
+    fig, ax = o.plot_S_amplitude(*physics["wavelength_range"], n_points=200_000,
+                                 components=(1, 0), spectrum=o.best_spectrum)
+    ax.set_title("my open graph")                 # the returned axes can be edited
+    fig.savefig(o.figure_path("S10.pdf"))
 
 # ============================================================================
 #  5. Classical dynamics and periodic orbits on the same graph
@@ -106,5 +118,7 @@ if True:
 #  g.levels(), g.unfolded_spectrum(), g.sigma2(), g.delta3()   desymmetrised spectrum
 #  qg.stats.unfold(...), qg.stats.number_variance(...), qg.stats.spectral_rigidity(...)
 #  qg.nnsd(s, "GOE"), qg.sigma2_rmt(L, "GUE"), qg.delta3_rmt(L, "GOE")
+#  qg.plotting.plot_nnsd(spacings, ax=...)   the statistics plots of any spectrum (measured...)
 
+plt.show()
 print("Done.")

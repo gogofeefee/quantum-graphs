@@ -25,7 +25,7 @@ def test_single_access_ring_is_the_analytic_all_pass_filter(save):
 def test_single_access_ring_resonances(save):
     """Poles: exp(i k n L) = 1/t, i.e. k_m = (2π m + i ln t) / (n L)."""
     g = ring1(save)
-    spectrum, _ = g.find_resonances(im_min=-3e-4, im_max=0.0, plot=False)
+    spectrum, _ = g.find_resonances(im_min=-3e-4, im_max=0.0)
     t, L = np.sqrt(1 - C_EXT), 2 * np.pi * R
     m = np.round(spectrum.real * NEFF * L / (2 * np.pi))
     expected = (2 * np.pi * m + 1j * np.log(t)) / (NEFF * L)
@@ -81,7 +81,7 @@ def test_coarse_S_cache_is_never_interpolated(save):
 
 
 def test_resonance_cache_detects_a_changed_graph(save):
-    kw = dict(im_min=-3e-4, im_max=0.0, plot=False)
+    kw = dict(im_min=-3e-4, im_max=0.0)
     ring1(save).find_resonances(**kw)
     other = qg.OpenDirectionalGraphs(**qg.layouts.ring_with_access(R, 1), access_couplings=0.2,
                                      couplings=0.5, neff=NEFF, wavelength_range=(1.54, 1.56), **save)

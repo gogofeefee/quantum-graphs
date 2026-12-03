@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import quantum_graphs as qg  # noqa: E402
 
-qg.set_options(verbose=False, show=False)
+qg.set_options(verbose=False)
 
 
 @pytest.fixture

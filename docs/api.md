@@ -15,10 +15,11 @@ returns; the docstrings give the full list of parameters
   gives `d = b` from port (i, p) to port (j, q) and `d = b + B` back.
   Vectors on directed bonds (eigenvectors, classical densities) have 2B
   components in this order.
-* **Figures**: every `plot_*` method takes `save_fig=False`, `file_format`
-  ("pdf", "png", "svg"...) and `show=None` (default: the `show` option); it
-  returns its figure(s), usually `(fig, ax)`. Methods that accept an `ax`
-  draw into it and neither save nor show.
+* **Figures**: every `plot_*` method draws into `ax=` (`axs=` for several
+  panels) or into a new figure, and returns `(fig, ax)` (`(fig, axs)`); it
+  never shows, saves or closes a figure (`plt.show()`,
+  `fig.savefig(graph.figure_path("name.pdf"))`). Font and tick sizes come
+  from matplotlib's rcParams; see [plotting](#plotting) for `paper_style`.
 * **Files**: results go to `graph.save_path`
   (`<base_dir>/<name>/<parameters>_<hash>/`, created on first use). Cached
   computations are reloaded only if their parameters and the physics
@@ -36,6 +37,7 @@ returns; the docstrings give the full list of parameters
 [stats](#stats) ·
 [layouts](#layouts) ·
 [dispersion](#dispersion) ·
+[plotting](#plotting) ·
 [Vertex matrices and options](#vertex-matrices-and-options)
 
 ---
@@ -97,6 +99,7 @@ Every class above has these attributes and methods.
 | `model` | the numerical model: D(k), Σ(k), U(k), batched evaluations | `ScatteringModel` |
 | `fingerprint`, `physics_spec()` | digest / description of everything that determines the results (stored with every cache) | str, dict |
 | `save_path` | output folder, created with `graph_parameters.txt` on first use | `Path` |
+| `figure_path(filename)` | `save_path / filename`, to save a figure next to the results (`fig.savefig(graph.figure_path("a.pdf"))`) | `Path` |
 | `bond_paths` | drawing curve of every bond (segments, Bézier arcs, teardrop loops) | `BondPaths` |
 | `plot_graph(show_lengths=False, show_port_markers=False, vertex_labels=None, length_format=None, size=1.0, ax=None, ...)` | the graph: bonds, labelled vertices, optionally lengths, port markers (blue: ports 0, 1; orange: 2, 3) and leads. Sizes come from the drawing (vertex positions), not from the bond lengths; text is drawn in data units, so the figure keeps its proportions in a subplot or on a page; vertex labels fit in their disks and length labels move along their bond to avoid each other. `vertex_labels`: format string (`"v{}"`), list, dict or function; `size` scales vertices, markers, text and lines | `(fig, ax)` |
 
@@ -118,10 +121,10 @@ Every class above has these attributes and methods.
 
 | Method | What it shows | Returns |
 |--------|---------------|---------|
-| `plot_wavefunction(a_in, k)` | intensity on every bond, one figure per vector of `a_in` | list of `(fig, ax)` |
-| `plot_zeta_B(wavelength_range=None, N_plot=100000, spectrum=None, xlim=None)` | real part, imaginary part and modulus of the secular determinant, with the levels | `(fig, axs)` |
-| `plot_entropy(wavelength_range=None, show_smooth=False)` | S_norm of every mode vs k·L_tot and vs index | list of `(fig, ax)` |
-| `plot_ipr(wavelength_range=None, show_smooth=False)` | IPR of every mode (dashed: 2, a random real vector) | list of `(fig, ax)` |
+| `plot_wavefunction(a_in, k, mode=0, ax=None)` | intensity on every bond for vector `mode` of `a_in` (a degenerate level has several) | `(fig, ax)` |
+| `plot_zeta_B(wavelength_range=None, N_plot=100000, spectrum=None, xlim=None, axs=None)` | real part, imaginary part and modulus of the secular determinant, with the levels (3 panels) | `(fig, axs)` |
+| `plot_entropy(wavelength_range=None, x="kL", show_smooth=False, ax=None)` | S_norm of every mode vs k·L_tot (`x="index"`: vs mode index); data: `mode_localization` | `(fig, ax)` |
+| `plot_ipr(wavelength_range=None, x="kL", show_smooth=False, ax=None)` | IPR of every mode (dashed: 2, a random real vector) | `(fig, ax)` |
 
 Closed graphs also have the [spectral statistics](#spectral-statistics-closed-and-open-graphs)
 and the length spectrum below.
@@ -152,13 +155,20 @@ parts of the resonances of `find_resonances`).
 | `unfolded_spectrum(spectrum=None, sector=None, wavelength_range=None)` | unfolded levels x_i = N(k_i) − N(k_1), unit mean spacing | array |
 | `sigma2(L_max=10, L_step=0.2, ...)` | number variance Σ²(L) | `(L, Σ²)` |
 | `delta3(L_max=10, L_step=0.2, ..., windows="level")` | spectral rigidity Δ₃(L) (windows anchored on the levels, or uniform) | `(L, Δ₃)` |
+| `length_spectrum(L_max=5000, n_points=100000, spectrum=None, sector="all")` | \|Σ_j exp(−i k_j n_eff ℓ)\|: peaks at the lengths ℓ of the periodic orbits | `(ell, rho_hat)` |
+
+Every figure takes the same selection (`spectrum`, `sector`, `wavelength_range`)
+and `ax=None`; `ensembles` lists the random-matrix curves among "poissonian",
+"goe", "gue", "gse" (default: Poisson and the expected ensemble).
 
 | Figure | What it shows | Returns |
 |--------|---------------|---------|
-| `plot_staircase_function(plot_weyl=True, weyl_diff=False, ...)` | staircase N(k) with the Weyl law; `weyl_diff`: N − N_Weyl vs index and vs λ | `(fig, ax)` of the staircase |
-| `short_range_correlations(width=0.1, xlim=None, plot_wigner=None, cumulative_spacing=False, yscale="linear", ...)` | histogram of the nearest-neighbour spacings with the Wigner surmises (default: Poisson and the expected ensemble), optionally the cumulative distribution | spacings array |
-| `long_range_correlations(L_max=10, L_step=0.2, plot_wigner=None, correlation_type="both", ...)` | Σ²(L) and / or Δ₃(L) with the random-matrix curves | `{"sigma2": (L, Σ²), "delta3": (L, Δ₃)}` |
-| `plot_length_spectrum(L_max=5000, n_points=100000, spectrum=None, sector="all")` | \|Σ_j exp(−i k_j n_eff ℓ)\|: peaks at the lengths ℓ of the periodic orbits | `(ell, rho_hat)` |
+| `plot_staircase_function(plot_weyl=True, ...)` | staircase N(k) with the Weyl law, wavelength on the top axis | `(fig, ax)` |
+| `plot_weyl_difference(x="index", ...)` | N_Weyl(k) − N(k) vs mode index or wavelength (`x="wavelength"`) | `(fig, ax)` |
+| `plot_nnsd(width=0.1, xlim=None, ensembles=None, cumulative=False, yscale="linear", ...)` | histogram of the nearest-neighbour spacings with the Wigner surmises, or (`cumulative`) their cumulative distribution; data: `np.diff(unfolded_spectrum())` | `(fig, ax)` |
+| `plot_number_variance(L_max=10, L_step=0.2, ensembles=None, ...)` | Σ²(L) with the random-matrix curves; data: `sigma2` | `(fig, ax)` |
+| `plot_spectral_rigidity(L_max=10, L_step=0.2, ensembles=None, ...)` | Δ₃(L) with the random-matrix curves; data: `delta3` | `(fig, ax)` |
+| `plot_length_spectrum(L_max=5000, n_points=100000, spectrum=None, sector="all")` | the length spectrum above | `(fig, ax)` |
 
 ---
 
@@ -176,7 +186,7 @@ parts of the resonances of `find_resonances`).
 
 | Method | What it does | Returns |
 |--------|--------------|---------|
-| `find_resonances(im_min=-1e-4, im_max=0.0, seeds_per_spacing=4, tol=1e-14, ..., overwrite=False, plot=False)` | every pole of S in [k_min, k_max] × [im_min, im_max]: Newton's method with deflation, sector by sector, until the argument-principle count is reached (warns otherwise); cached. Sets `graph.spectrum`, `graph.degeneracies`, `graph.level_sectors`, `graph.resonance_counts` | `spectrum` (complex, sorted by Re k), `degeneracies` |
+| `find_resonances(im_min=-1e-4, im_max=0.0, seeds_per_spacing=4, tol=1e-14, ..., overwrite=False)` | every pole of S in [k_min, k_max] × [im_min, im_max]: Newton's method with deflation, sector by sector, until the argument-principle count is reached (warns otherwise); cached. Sets `graph.spectrum`, `graph.degeneracies`, `graph.level_sectors`, `graph.resonance_counts` | `spectrum` (complex, sorted by Re k), `degeneracies` |
 | `count_resonances(im_min=-1e-4, im_max=0.0, sector=None, cuts=())` | number of poles in the rectangle (and in its sub-rectangles between the `cuts`), by the argument principle | `ZeroCount` |
 | `resonance_vectors(index)` | basis of ker(I − U(k)) at resonance `graph.spectrum[index]` | array (multiplicity, 2B) |
 | `mode_localization(wavelength_range=None)` | S_norm and IPR of every resonance | `k` (complex), `S_norm`, `ipr` |
@@ -187,11 +197,15 @@ parts of the resonances of `find_resonances`).
 |--------|--------------|---------|
 | `find_experimental_resonances(n_points=5_000_000, component=(1, 0), k_imag=1e-7, prominence=None, ...)` | peaks of d²T/dk², T = \|S_ij\|² on a real grid, as on a measured transmission; manual additions / exclusions; sets `graph.exp_spectrum` | sorted real k |
 | `best_spectrum` | the resonances if computed, else the peaks above, else None | array or None |
+| `plot_experimental_resonances(x="wavelength", xlim=None, show_peaks=True, axs=None)` | T and its first and second derivatives on the grid of the last `find_experimental_resonances`, peaks as stars (3 panels); `x="k"` for the k axis | `(fig, axs)` |
 
 ### Figures
 
 The S-matrix figures take `(lambda_min, lambda_max, n_points, components)`
-(µm, number of k points, `(i, j)` or a list of them) and cache S(λ).
+(µm, number of k points, `(i, j)` or a list of them) and cache S(λ); the data
+are `S_on_grid(lambda_min, lambda_max, n_points, k_imag=0.0)` →
+`(lambda_values, S)`, S of shape (n_points, n_leads, n_leads). Single panels
+take `ax=`, the others `axs=`.
 
 | Method | What it shows | Returns |
 |--------|---------------|---------|
@@ -202,8 +216,8 @@ The S-matrix figures take `(lambda_min, lambda_max, n_points, components)`
 | `plot_S_fourier(..., xlim_um=(0, 8000))` | Fourier transform of \|S_ij\|² vs optical length | `(fig, axs)` |
 | `plot_resonances_sigma(lam_min=None, lam_max=None, ..., plot_heatmap=True)` | resonances in the complex k-plane over a σ_min(I − U) map | `(fig, ax)` |
 | `plot_energy_distribution(k, injection_port, show_leads=True)` | intensity on the bonds for light injected in one lead, with \|S_ji\|² on the leads | `(fig, ax)` |
-| `plot_resonance_wavefunction(index)` | intensity on the bonds of a resonance, one figure per vector | list of `(fig, ax)` |
-| `plot_entropy`, `plot_ipr` | localisation of every resonance (as for closed graphs) | list of `(fig, ax)` |
+| `plot_resonance_wavefunction(index, mode=0, ax=None)` | intensity on the bonds of a resonance (vector `mode` of a degenerate one) | `(fig, ax)` |
+| `plot_entropy`, `plot_ipr` | localisation of every resonance (as for closed graphs) | `(fig, ax)` |
 
 Open graphs also have every [spectral statistic](#spectral-statistics-closed-and-open-graphs).
 
@@ -227,8 +241,8 @@ vertex matrices that depend on k.
 | `evolve_rho(rho0, n_steps=1, trajectory=False)` | ρ_n = Pⁿ ρ₀ (or every step) | array (2B,) or (n_steps + 1, 2B) |
 | `validate_rho(rho, normalize=False)` | checks (and normalises) a probability vector | array |
 | `plot_rho(rho, ax=None, rho_max=1.0, ...)` | arrows on the directed bonds, width ∝ ρ | `(fig, ax)` |
-| `plot_rho_after_steps(rho0, n_steps, ...)` | evolves, then `plot_rho` | `(rho_n, fig, ax)` |
-| `animate_rho(rho0, n_steps, style="flow", fps=15, save_animation=False, writer="mp4")` | animation of the probability flow (`writer="gif"` without ffmpeg) | `(anim, trajectory)` |
+| `plot_rho_after_steps(rho0, n_steps, ..., ax=None)` | evolves, then `plot_rho` (the vector: `evolve_rho`) | `(fig, ax)` |
+| `animate_rho(rho0, n_steps, style="flow", fps=15, ax=None)` | animation of the probability flow; save it with `anim.save(graph.figure_path("rho.mp4"))` (`.gif` without ffmpeg) | `FuncAnimation` |
 
 ---
 
@@ -350,7 +364,23 @@ in `data/mpb/`.
 |----------|--------------|---------|
 | `load_mpb_indices(neff_npz_path, ng_npz_path)` | reads `k_vac`, `neff` / `ng` arrays and interpolates them | `k_neff, neff_raw, neff_func, k_ng, ng_raw, ng_func` |
 | `apply_index_scaling(neff, ng, scale=1.0)` | multiplies both indices (numbers or functions) | `(neff, ng)` |
-| `plot_mpb_indices_vs_k(...)` | the tables and their interpolants | `(fig, (ax1, ax2))` |
+| `plot_mpb_indices_vs_k(..., axs=None)` | the tables and their interpolants (2 panels) | `(fig, (ax1, ax2))` |
+
+---
+
+## plotting
+
+`quantum_graphs.plotting`: figure style and the statistics plots of any
+spectrum (e.g. measured levels); every function takes `ax=None` and returns
+`(fig, ax)`.
+
+| Name | What it does | Returns |
+|------|--------------|---------|
+| `paper_style(rc=None)` | context manager: large fonts and long inward ticks of the paper figures (`PAPER_RC`, updated with the rcParams dict `rc`) | context manager |
+| `PAPER_RC` | the rcParams of `paper_style` (`plt.style.use(PAPER_RC)` for a whole script) | dict |
+| `plot_nnsd(spacings, ensembles=("poissonian", "goe"), width=0.1, xlim=None, cumulative=False, yscale="linear", ax=None)` | histogram (or cumulative distribution) of unfolded spacings with the random-matrix P(s) | `(fig, ax)` |
+| `plot_number_variance(L, sigma2, ensembles=..., L_max=None, ax=None)` | Σ²(L) (e.g. from `stats.number_variance`) with the random-matrix curves | `(fig, ax)` |
+| `plot_spectral_rigidity(L, delta3, ensembles=..., L_max=None, ax=None)` | Δ₃(L) (e.g. from `stats.spectral_rigidity`) with the random-matrix curves | `(fig, ax)` |
 
 ---
 
@@ -361,6 +391,6 @@ in `data/mpb/`.
 | `qg.directional_coupler_matrix(C)` | lossless 4-port coupler with power cross-coupling C (README, *Vertex matrices*) | array (4, 4) |
 | `qg.neumann_matrix(n)` | Neumann-Kirchhoff vertex, σ = (2/n) J − I | array (n, n) |
 | `qg.PASS_THROUGH` | 2-port vertex that transmits everything | array (2, 2) |
-| `qg.set_options(verbose=..., show=..., n_workers=...)` | global options (also `QUANTUM_GRAPHS_VERBOSE`, `QUANTUM_GRAPHS_SHOW`, `QUANTUM_GRAPHS_WORKERS`) | — |
+| `qg.set_options(verbose=..., n_workers=...)` | global options (also `QUANTUM_GRAPHS_VERBOSE`, `QUANTUM_GRAPHS_WORKERS`) | — |
 | `qg.options(**kwargs)` | the same as a context manager | context manager |
 | `qg.get_option(name)` | current value of an option | value |

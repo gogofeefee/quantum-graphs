@@ -7,13 +7,11 @@ Arrow-style helpers and static rho visualisation methods:
   plot_rho, plot_rho_after_steps.
 """
 
-from ...core.config import show_figure
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 
 from ...plotting.drawing import drawing_scale, vertex_radius
-from ...plotting.style import save_figure
 from .._utils import _perpendicular, _clip01
 
 
@@ -275,17 +273,12 @@ class RhoPlotMixin:
         arrow_alpha_max=1.0,
         rho_color="tab:purple",
         zero_threshold=1e-15,
-        save_fig=False,
-        filename="rho_on_graph.pdf",
-        dpi=300,
-        show=None,
     ):
         """
-        Plot the probability vector rho on the directed bonds.
+        Plot the probability vector rho on the directed bonds, into ``ax``
+        (new figure of ``figsize`` if None).
 
         Arrow width encodes rho; centred arrows (tau=0.5) for a clear snapshot.
-        The figure is shown (``show``, default: the ``show`` option) only when
-        it is created here (``ax`` None).
 
         Returns
         -------
@@ -302,8 +295,7 @@ class RhoPlotMixin:
         else:
             fig = ax.figure
 
-        self.plot_graph(ax=ax, show_lengths=False, show_port_markers=True,
-                        title=None, save_fig=False)
+        self.plot_graph(ax=ax, show_lengths=False, show_port_markers=True, title=None)
 
         # Build arrow list
         bonds_to_draw = [(d, float(rho[d]), 0.5, 1.0) for d in range(self.topology.n_directed)]
@@ -335,11 +327,6 @@ class RhoPlotMixin:
 
         if created_fig:
             fig.tight_layout()
-
-        if save_fig:
-            save_figure(fig, self.save_path, filename, "Figure", dpi=dpi)
-        if created_fig:
-            show_figure(fig, show)
         return fig, ax
 
     def plot_rho_after_steps(
@@ -366,17 +353,14 @@ class RhoPlotMixin:
         arrow_alpha_max=1.0,
         rho_color="tab:purple",
         zero_threshold=1e-15,
-        save_fig=False,
-        filename=None,
-        dpi=300,
-        show=None,
     ):
         """
-        Evolve rho0 for n_steps and call plot_rho on the result.
+        Evolve rho0 for n_steps and call plot_rho on the result (the vector
+        itself: ``evolve_rho(rho0, n_steps)``).
 
         Returns
         -------
-        rho_n, fig, ax
+        fig, ax
         """
         rho_n = self.evolve_rho(
             rho0=rho0, n_steps=n_steps, k=k,
@@ -384,10 +368,8 @@ class RhoPlotMixin:
         )
         if title is None:
             title = f"{self.name} — rho after {n_steps} step(s)"
-        if filename is None:
-            filename = f"rho_after_{int(n_steps)}_steps.pdf"
 
-        fig, ax = self.plot_rho(
+        return self.plot_rho(
             rho=rho_n, ax=ax, title=title, figsize=figsize,
             rho_max=rho_max,
             bond_offset_ratio_min=bond_offset_ratio_min,
@@ -404,9 +386,4 @@ class RhoPlotMixin:
             arrow_alpha_max=arrow_alpha_max,
             rho_color=rho_color,
             zero_threshold=zero_threshold,
-            save_fig=save_fig,
-            filename=filename,
-            dpi=dpi,
-            show=show,
         )
-        return rho_n, fig, ax

@@ -12,12 +12,13 @@ plot_S_fourier          — Fourier transform of |S_ij|² (optical-length domain
 plot_S_complex_plane    — S_ij trajectory in the complex plane.
 
 All methods share the same S-matrix cache via ``open_graphs.cache.get_S_full``
-and return the figure and its axes.
+(data: ``S_on_grid``), draw into ``ax`` / ``axs`` when given and return the
+figure and its axes; conventions: :mod:`quantum_graphs.plotting.style`.
 """
 
-from ...core.config import resolve, show_figure
+from ...core.config import resolve
+import matplotlib as mpl
 import numpy as np
-import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 from scipy.fft import fft, fftfreq, next_fast_len
 from scipy.signal import windows
@@ -28,8 +29,7 @@ from ...plotting.style import (
     validate_x_axis, format_bottom_xlabel,
     configure_y_axis, configure_phase_y_axis_pi,
     configure_primary_x_axis, add_secondary_top_axis,
-    set_x_limits, break_wrapped_phase_curve, save_figure, box_ticks,
-    MAJOR_TICK_LEN, MINOR_TICK_LEN, MAJOR_TICK_W, MINOR_TICK_W,
+    set_x_limits, break_wrapped_phase_curve, box_ticks, check_axes, new_axes,
 )
 
 
@@ -105,19 +105,6 @@ def _phase_ylabel(components):
         i, j = components[0]
         return rf"$\arg(S_{{{i}{j}}})$"
     return r"$\arg(S_{ij})$"
-
-
-def _comp_tag(components):
-    return "_".join(f"S{i}{j}" for i, j in components)
-
-
-def _plot_filename(prefix, components, spectrum, x_axis,
-                   lambda_min, lambda_max, n_points, k_imag, file_format):
-    spec_tag = "withSpec" if spectrum is not None else "noSpec"
-    x_tag    = "vsLambda" if x_axis == "wavelength" else "vsFreq"
-    return (f"{prefix}_{_comp_tag(components)}_{spec_tag}_{x_tag}_"
-            f"lam{lambda_min:.3f}-{lambda_max:.3f}_"
-            f"N{int(n_points)}_kIm{k_imag:.2e}.{file_format}")
 
 
 # ---------------------------------------------------------------------------
@@ -229,6 +216,22 @@ class SMatrixPlotsMixin:
         return get_S_full(self, lambda_min, lambda_max, n_points, k_imag,
                           reuse_if_included=reuse_if_included, verbose=verbose)
 
+    def S_on_grid(self, lambda_min, lambda_max, n_points, k_imag=0.0, reuse_if_included=True,
+                  verbose=None):
+        """
+        S matrix on ``n_points`` values of Re k uniform between 2π/λ_max and
+        2π/λ_min (plus ``k_imag``), from the shared cache: the data of the
+        ``plot_S_*`` figures.
+
+        Returns
+        -------
+        lambda_values : ndarray (µm, decreasing)
+        S : ndarray, shape (n_points, n_leads, n_leads)
+        """
+        lambda_values, _, _, S_full = self._get_S_data(lambda_min, lambda_max, n_points, k_imag,
+                                                       reuse_if_included, verbose)
+        return lambda_values, S_full
+
     def _extract_components(self, S_full, components):
         """Validate component indices and return ``{(i,j): array}``."""
         n_ports = S_full.shape[1]
@@ -246,8 +249,7 @@ class SMatrixPlotsMixin:
 
     def plot_S_amplitude(self, lambda_min, lambda_max, n_points, components,
                          spectrum=None, k_imag=0.0, x_axis="wavelength",
-                         save_fig=False, file_format="pdf",
-                         reuse_if_included=True, verbose=None, show=None):
+                         reuse_if_included=True, verbose=None, ax=None):
         """
         Plot |S_ij|² versus wavelength or frequency.
 
@@ -265,16 +267,11 @@ class SMatrixPlotsMixin:
             Imaginary part added to k.
         x_axis : ``'wavelength'`` or ``'frequency'``
             Horizontal axis variable.
-        save_fig : bool
-            Save the figure to ``self.save_path``.
-        file_format : str
-            Output format (``'pdf'``, ``'svg'``, ``'png'``, …).
         reuse_if_included : bool
             Re-use a broader cached S(λ) if it covers the range.
         verbose : bool
             Print progress.
-        show : bool or None
-            Show the figure (default: the ``show`` option); otherwise it is closed.
+        ax : Axes or None
 
         Returns
         -------
@@ -291,7 +288,7 @@ class SMatrixPlotsMixin:
         x_plot, _, _, _, mod_sq, _, _ = _build_plot_arrays(lambda_vals, S_dict, x_axis)
         x_spec = _convert_spectrum_to_x(spectrum, x_axis)
 
-        fig, ax = plt.subplots(figsize=(10, 8), layout="constrained")
+        fig, ax, _ = new_axes(ax, layout="constrained")
 
         for i, j in components:
             kw = (dict(color="black", linewidth=1.2) if len(components) == 1
@@ -306,13 +303,8 @@ class SMatrixPlotsMixin:
         add_secondary_top_axis(ax, x_axis, labelpad=16)
 
         if len(components) > 1:
-            ax.legend(fontsize=18, frameon=False)
+            ax.legend(frameon=False)
 
-        if save_fig:
-            fname = _plot_filename("Samp", components, spectrum, x_axis,
-                                   lambda_min, lambda_max, n_points, k_imag, file_format)
-            save_figure(fig, self.save_path, fname, "Amplitude figure", verbose)
-        show_figure(fig, show)
         return fig, ax
 
     # ------------------------------------------------------------------
@@ -321,8 +313,7 @@ class SMatrixPlotsMixin:
 
     def plot_S_phase(self, lambda_min, lambda_max, n_points, components,
                      spectrum=None, k_imag=0.0, x_axis="wavelength",
-                     save_fig=False, file_format="pdf",
-                     reuse_if_included=True, verbose=None, show=None):
+                     reuse_if_included=True, verbose=None, ax=None):
         """
         Plot arg(S_ij) versus wavelength or frequency.
 
@@ -342,7 +333,7 @@ class SMatrixPlotsMixin:
         x_plot, _, _, _, _, _, phase_broken = _build_plot_arrays(lambda_vals, S_dict, x_axis)
         x_spec = _convert_spectrum_to_x(spectrum, x_axis)
 
-        fig, ax = plt.subplots(figsize=(10, 8), layout="constrained")
+        fig, ax, _ = new_axes(ax, layout="constrained")
 
         for i, j in components:
             xp, yp = phase_broken[(i, j)]
@@ -358,13 +349,8 @@ class SMatrixPlotsMixin:
         add_secondary_top_axis(ax, x_axis, labelpad=16)
 
         if len(components) > 1:
-            ax.legend(fontsize=18, frameon=False)
+            ax.legend(frameon=False)
 
-        if save_fig:
-            fname = _plot_filename("Sphase", components, spectrum, x_axis,
-                                   lambda_min, lambda_max, n_points, k_imag, file_format)
-            save_figure(fig, self.save_path, fname, "Phase figure", verbose)
-        show_figure(fig, show)
         return fig, ax
 
     # ------------------------------------------------------------------
@@ -373,12 +359,12 @@ class SMatrixPlotsMixin:
 
     def plot_S_amplitude_phase(self, lambda_min, lambda_max, n_points, components,
                                 spectrum=None, k_imag=0.0, x_axis="wavelength",
-                                save_fig=False, file_format="pdf",
-                                reuse_if_included=True, verbose=None, show=None):
+                                reuse_if_included=True, verbose=None, axs=None):
         """
         Two-panel figure: |S_ij|² (top) and arg(S_ij) (bottom), shared x-axis.
 
-        Parameters: as ``plot_S_amplitude``. Returns ``fig, (ax_top, ax_bot)``.
+        Parameters: as ``plot_S_amplitude``, with ``axs`` = (top, bottom) Axes
+        instead of ``ax``. Returns ``fig, (ax_top, ax_bot)``.
         """
         verbose = resolve("verbose", verbose)
         x_axis     = validate_x_axis(x_axis)
@@ -392,11 +378,9 @@ class SMatrixPlotsMixin:
             lambda_vals, S_dict, x_axis)
         x_spec = _convert_spectrum_to_x(spectrum, x_axis)
 
-        fig, (ax_top, ax_bot) = plt.subplots(
-            2, 1, figsize=(10, 10), sharex=True,
-            gridspec_kw={"height_ratios": [1, 1]},
-            layout="constrained",
-        )
+        fig, axs, _ = new_axes(axs, scale=(1.0, 1.25), nrows=2, ncols=1, sharex=True,
+                               gridspec_kw={"height_ratios": [1, 1]}, layout="constrained")
+        ax_top, ax_bot = check_axes(axs, 2, "plot_S_amplitude_phase")
         # Top: |S|²
         for i, j in components:
             lw = 2 if len(components) > 1 else 1.2
@@ -428,14 +412,9 @@ class SMatrixPlotsMixin:
         set_x_limits(ax_bot, x_axis, lambda_min, lambda_max)
 
         if len(components) > 1:
-            ax_top.legend(fontsize=18, frameon=False)
-            ax_bot.legend(fontsize=16, frameon=False)
+            ax_top.legend(frameon=False)
+            ax_bot.legend(frameon=False)
 
-        if save_fig:
-            fname = _plot_filename("SampPhase", components, spectrum, x_axis,
-                                   lambda_min, lambda_max, n_points, k_imag, file_format)
-            save_figure(fig, self.save_path, fname, "Amplitude+phase figure", verbose)
-        show_figure(fig, show)
         return fig, (ax_top, ax_bot)
 
     # ------------------------------------------------------------------
@@ -444,8 +423,7 @@ class SMatrixPlotsMixin:
 
     def plot_S_fourier(self, lambda_min, lambda_max, n_points, components,
                        k_imag=0.0, xlim_um=(0, 8000),
-                       save_fig=False, file_format="pdf",
-                       reuse_if_included=True, verbose=None, show=None):
+                       reuse_if_included=True, verbose=None, axs=None):
         """
         Fourier transform of |S_ij|² in the optical-length domain.
 
@@ -464,16 +442,12 @@ class SMatrixPlotsMixin:
             Imaginary part of k.
         xlim_um : (float, float)
             Optical-length axis range (µm).
-        save_fig : bool
-            Save the figure.
-        file_format : str
-            Output format.
         reuse_if_included : bool
             Re-use broader cached S(λ) if available.
         verbose : bool
             Print progress.
-        show : bool or None
-            Show the figure (default: the ``show`` option); otherwise it is closed.
+        axs : sequence of Axes or None
+            One per component (default: a new figure, shared x axis).
 
         Returns
         -------
@@ -488,10 +462,11 @@ class SMatrixPlotsMixin:
         n_fft = max(next_fast_len(int(n_points)), 2**22)
         win   = windows.hann(len(real_k))
 
-        fig, axs = plt.subplots(len(components), 1, figsize=(14, 5 * len(components)), sharex=True)
-        if len(components) == 1:
-            axs = [axs]
-        fig.subplots_adjust(left=0.12, right=0.98, top=0.98, bottom=0.12, hspace=0)
+        fig, axs, created = new_axes(axs, scale=(1.4, 0.625 * len(components)),
+                                     nrows=len(components), ncols=1, sharex=True)
+        axs = check_axes(axs, len(components), "plot_S_fourier")
+        if created:
+            fig.subplots_adjust(left=0.12, right=0.98, top=0.98, bottom=0.12, hspace=0)
 
         max_val = 0.0
 
@@ -511,51 +486,33 @@ class SMatrixPlotsMixin:
             if len(components) > 1:
                 axs[idx].text(0.98, 0.90, rf"$S_{{{i}{j}}}$",
                               ha="right", va="top",
-                              transform=axs[idx].transAxes, fontsize=20)
+                              transform=axs[idx].transAxes,
+                              fontsize=mpl.rcParams["axes.titlesize"])
 
         for ax_ in axs:
             ax_.set_ylim(0, 1.1 * max_val)
             ax_.xaxis.set_major_locator(MultipleLocator(1000))
             ax_.xaxis.set_minor_locator(MultipleLocator(500))
-            ax_.tick_params(axis="x", which="major",
-                            bottom=True, top=False, direction="out",
-                            length=MAJOR_TICK_LEN, width=MAJOR_TICK_W, labelsize=20)
-            ax_.tick_params(axis="x", which="minor",
-                            bottom=True, top=False, direction="out",
-                            length=MINOR_TICK_LEN, width=MINOR_TICK_W)
-            ax_.tick_params(axis="y", which="major",
-                            left=True, right=True, direction="in",
-                            length=MAJOR_TICK_LEN, width=MAJOR_TICK_W)
+            ax_.tick_params(axis="x", which="both", bottom=True, top=False, direction="out")
+            ax_.tick_params(axis="y", which="major", left=True, right=True, direction="in")
 
             # Mirror top ticks without labels
             ax_top = ax_.twiny()
             ax_top.set_xlim(ax_.get_xlim())
             ax_top.xaxis.set_major_locator(MultipleLocator(1000))
             ax_top.xaxis.set_minor_locator(MultipleLocator(500))
-            ax_top.tick_params(axis="x", which="major",
-                               bottom=False, top=True, direction="in",
-                               length=MAJOR_TICK_LEN, width=MAJOR_TICK_W,
-                               labeltop=False)
-            ax_top.tick_params(axis="x", which="minor",
-                               bottom=False, top=True, direction="in",
-                               length=MINOR_TICK_LEN, width=MINOR_TICK_W,
-                               labeltop=False)
+            ax_top.tick_params(axis="x", which="both", bottom=False, top=True,
+                               direction="in", labeltop=False)
             for spine in ("bottom", "left", "right"):
                 ax_top.spines[spine].set_visible(False)
             ax_top.patch.set_alpha(0)
 
-        axs[-1].set_xlabel("Optical length (µm)", fontsize=22)
+        axs[-1].set_xlabel("Optical length (µm)")
         if len(components) == 1:
-            axs[0].set_ylabel("Fourier Transform", fontsize=22)
+            axs[0].set_ylabel("Fourier Transform")
         else:
-            fig.text(0.08, 0.5, "Fourier Transform", fontsize=22,
-                     va="center", rotation="vertical")
+            fig.supylabel("Fourier Transform", fontsize=mpl.rcParams["axes.labelsize"])
 
-        if save_fig:
-            fname = _plot_filename("Sfourier", components, None, "wavelength",
-                                   lambda_min, lambda_max, n_points, k_imag, file_format)
-            save_figure(fig, self.save_path, fname, "Fourier figure", verbose)
-        show_figure(fig, show)
         return fig, axs
 
     # ------------------------------------------------------------------
@@ -564,8 +521,7 @@ class SMatrixPlotsMixin:
 
     def plot_S_complex_plane(self, lambda_min, lambda_max, n_points, components,
                               spectrum=None, k_imag=0.0,
-                              save_fig=False, file_format="pdf",
-                              reuse_if_included=False, verbose=None, show=None):
+                              reuse_if_included=False, verbose=None, axs=None):
         """
         Plot S_ij(λ) as a curve in the complex plane.
 
@@ -585,22 +541,17 @@ class SMatrixPlotsMixin:
             Resonance wavenumbers (µm⁻¹) for nearest-resonance lookup.
         k_imag : float
             Imaginary part of k.
-        save_fig : bool
-            Save the figure.
-        file_format : str
-            Output format.
         reuse_if_included : bool
             Re-use broader cached S(λ) if available.  Default ``False``
             to avoid inadvertently mixing different ``k_imag`` values.
         verbose : bool
             Print crossing info.
-        show : bool or None
-            Show the figure (default: the ``show`` option); otherwise it is closed.
+        axs : sequence of Axes or None
+            One per component (default: a new figure, side by side).
 
         Returns
         -------
-        fig : Figure
-        axs : ndarray of Axes  (shape ``(1, n_components)``)
+        fig, axs : one Axes per component
         """
         verbose = resolve("verbose", verbose)
         components = _components_to_list(components)
@@ -611,11 +562,12 @@ class SMatrixPlotsMixin:
         spectrum_data = _prepare_spectrum_arrays(spectrum)
 
         n_comp = len(components)
-        fig, axs = plt.subplots(1, n_comp, figsize=(8 * n_comp, 7), squeeze=False)
+        fig, axs, created = new_axes(axs, scale=(0.8 * n_comp, 0.875), nrows=1, ncols=n_comp)
+        axs = check_axes(axs, n_comp, "plot_S_complex_plane")
         theta_unit = np.linspace(0, 2*np.pi, 500)
 
         for col, (i, j) in enumerate(components):
-            ax = axs[0, col]
+            ax = axs[col]
             Sv = S_dict[(i, j)]
 
             ax.plot(np.real(Sv), np.imag(Sv), color="steelblue", lw=0.8)
@@ -640,17 +592,13 @@ class SMatrixPlotsMixin:
 
             title = (rf"$S_{{{i}{j}}}$ in the complex plane"
                      if n_comp == 1 else rf"$S_{{{i}{j}}}$")
-            ax.set_title(title, fontsize=16)
-            ax.set_xlabel(r"$\mathrm{Re}(S_{ij})$", fontsize=18)
-            ax.set_ylabel(r"$\mathrm{Im}(S_{ij})$", fontsize=18)
+            ax.set_title(title)
+            ax.set_xlabel(r"$\mathrm{Re}(S_{ij})$")
+            ax.set_ylabel(r"$\mathrm{Im}(S_{ij})$")
             ax.set_aspect("equal")
-            box_ticks(ax, labelsize=14)
+            box_ticks(ax)
 
-        fig.tight_layout()
+        if created:
+            fig.tight_layout()
 
-        if save_fig:
-            fname = _plot_filename("ScomplexPlane", components, spectrum, "wavelength",
-                                   lambda_min, lambda_max, n_points, k_imag, file_format)
-            save_figure(fig, self.save_path, fname, "Complex-plane figure", verbose)
-        show_figure(fig, show)
         return fig, axs

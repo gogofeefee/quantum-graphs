@@ -8,9 +8,7 @@ graph; plot_entropy and plot_ipr come from
 
 import numpy as np
 
-from ...core.config import show_figure
 from ...plotting.localization_plots import LocalizationPlotsMixin, plot_bond_intensity, select_modes
-from ...plotting.style import save_figure
 
 
 class WavefunctionPlotsMixin(LocalizationPlotsMixin):
@@ -49,43 +47,35 @@ class WavefunctionPlotsMixin(LocalizationPlotsMixin):
             I_list.append(ipr)
         return np.asarray(k_list), np.asarray(S_list), np.asarray(I_list)
 
-    def plot_wavefunction(self, a_in, k, cmap=None, save_fig=False, file_format="pdf",
-                          show=None):
+    def plot_wavefunction(self, a_in, k, mode=0, cmap=None, ax=None):
         """
-        Plot the intensity on the bonds of the closed graph for one or more
-        eigenvectors: each bond is coloured by |a+|² + |a-|² (normalised to its
-        maximum); S and S_norm in the title are those of that vector.
+        Intensity on the bonds of one eigenvector of the closed graph: each
+        bond coloured by |a+|² + |a-|² (normalised to its maximum); S and
+        S_norm in the title are those of that vector.
 
         Parameters
         ----------
         a_in : ndarray
-            Wavefunction coefficients from ``compute_wavefunction(k)``.
-            Shape (n_modes, 2 n_bonds) or (2 n_bonds,).
+            Wavefunction coefficients from ``compute_wavefunction(k)``, shape
+            (n_modes, 2 n_bonds) or (2 n_bonds,).
         k : float
+        mode : int
+            Row of ``a_in`` to draw (a degenerate level has several).
         cmap : str, Colormap, or None
-        save_fig, file_format, show
+        ax : Axes or None
 
         Returns
         -------
-        list of (fig, ax), one per vector.
+        fig, ax
         """
         a_in = np.atleast_2d(np.asarray(a_in))
         n_modes = a_in.shape[0]
+        coeffs = a_in[mode]
         wavelength = 2 * np.pi / k
-        figures = []
-        for mode, coeffs in enumerate(a_in):
-            S, S_norm, _ = self.localization_measures(coeffs)
-            mode_label = f"Mode {mode + 1}, " if n_modes > 1 else ""
-            title = (f"{mode_label}"
-                     f"$k = {k:.4f}\\,\\mu m^{{-1}}$, "
-                     f"$\\lambda = {wavelength:.3f}\\,\\mu m$, "
-                     f"$S = {S:.3f}$, $S_{{\\rm norm}} = {S_norm:.3f}$")
-            fig, ax = plot_bond_intensity(self, coeffs, title, cmap)
-            if save_fig:
-                base = f"wavefunction_mode{mode + 1}" if n_modes > 1 else "wavefunction"
-                save_figure(fig, self.save_path,
-                            f"{base}_lambda_{wavelength:.3f}_S_{S:.3f}_Snorm_{S_norm:.3f}"
-                            f".{file_format}", "Wavefunction plot")
-            show_figure(fig, show)
-            figures.append((fig, ax))
-        return figures
+        S, S_norm, _ = self.localization_measures(coeffs)
+        mode_label = f"Mode {mode + 1}, " if n_modes > 1 else ""
+        title = (f"{mode_label}"
+                 f"$k = {k:.4f}\\,\\mu m^{{-1}}$, "
+                 f"$\\lambda = {wavelength:.3f}\\,\\mu m$, "
+                 f"$S = {S:.3f}$, $S_{{\\rm norm}} = {S_norm:.3f}$")
+        return plot_bond_intensity(self, coeffs, title, cmap, ax=ax)

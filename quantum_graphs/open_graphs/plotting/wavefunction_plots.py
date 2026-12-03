@@ -11,9 +11,7 @@ U = D(k) Σ_αα(k) being the internal bond-scattering operator (leads closed).
 
 import numpy as np
 
-from ...core.config import show_figure
 from ...plotting.localization_plots import LocalizationPlotsMixin, plot_bond_intensity, select_modes
-from ...plotting.style import save_figure
 
 
 class WavefunctionPlotsMixin(LocalizationPlotsMixin):
@@ -49,24 +47,25 @@ class WavefunctionPlotsMixin(LocalizationPlotsMixin):
                 np.asarray([m[1] for m in measures], dtype=float),
                 np.asarray([m[2] for m in measures], dtype=float))
 
-    def plot_resonance_wavefunction(self, index, cmap=None, save_fig=False, file_format="pdf",
-                                    show=None):
+    def plot_resonance_wavefunction(self, index, mode=0, cmap=None, ax=None):
         """
-        Plot the wavefunction(s) at the complex resonance ``self.spectrum[index]``:
-        one figure per vector of the null space of I − U(k) (as many as its
-        multiplicity), each bond coloured by its intensity. Leads are not
-        shown; S_norm in the title is that of the vector.
+        Wavefunction at the complex resonance ``self.spectrum[index]``: vector
+        ``mode`` of the null space of I − U(k) (as many as its multiplicity),
+        each bond coloured by its intensity. Leads are not shown; S_norm in the
+        title is that of the vector.
 
         Parameters
         ----------
         index : int
             Index into self.spectrum.
+        mode : int
+            Which null vector of a degenerate resonance.
         cmap : str, Colormap, or None
-        save_fig, file_format, show
+        ax : Axes or None
 
         Returns
         -------
-        list of (fig, ax), one per vector.
+        fig, ax
         """
         self._require_resonances()
         k = complex(self.spectrum[index])
@@ -75,20 +74,11 @@ class WavefunctionPlotsMixin(LocalizationPlotsMixin):
         Q_str = f"{Q:.1f}" if np.isfinite(Q) else r"\infty"
 
         vecs = self.resonance_vectors(index)
-        figures = []
-        for mode, a in enumerate(vecs):
-            _, S_norm, _ = self.localization_measures(a)
-            mode_label = f"Mode {mode + 1}, " if len(vecs) > 1 else ""
-            title = (f"{mode_label}"
-                     f"$\\lambda = {wavelength:.3f}\\,\\mu m$, "
-                     f"$Q = {Q_str}$, "
-                     f"$S_{{\\rm norm}} = {S_norm:.3f}$")
-            fig, ax = plot_bond_intensity(self, a, title, cmap)
-            if save_fig:
-                base = f"resonance_wf_mode{mode + 1}" if len(vecs) > 1 else "resonance_wf"
-                save_figure(fig, self.save_path,
-                            f"{base}_idx{index}_lambda{wavelength:.3f}_Q{Q:.0f}"
-                            f"_Snorm{S_norm:.3f}.{file_format}", "Resonance wavefunction")
-            show_figure(fig, show)
-            figures.append((fig, ax))
-        return figures
+        a = vecs[mode]
+        _, S_norm, _ = self.localization_measures(a)
+        mode_label = f"Mode {mode + 1}, " if len(vecs) > 1 else ""
+        title = (f"{mode_label}"
+                 f"$\\lambda = {wavelength:.3f}\\,\\mu m$, "
+                 f"$Q = {Q_str}$, "
+                 f"$S_{{\\rm norm}} = {S_norm:.3f}$")
+        return plot_bond_intensity(self, a, title, cmap, ax=ax)

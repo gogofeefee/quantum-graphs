@@ -49,7 +49,7 @@ plt.rcParams.update({
     "savefig.dpi": 150, "savefig.bbox": "tight", "savefig.pad_inches": 0.08,
     "figure.facecolor": "white",
 })
-qg.set_options(show=False, verbose=False)
+qg.set_options(verbose=False)
 
 # Pentagon K5 of examples/closed_graphs/Pentagon (lengths drawn in [80, 120] µm)
 PENTAGON_BONDS = [

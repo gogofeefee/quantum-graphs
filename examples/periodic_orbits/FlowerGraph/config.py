@@ -102,8 +102,11 @@ print(f"  Save path      : {graph.save_path}\n")
 # ============================================================================
 
 if True:
-    graph.plot_graph(show_lengths=True,  save_fig=True)
-    graph.plot_graph(show_lengths=False, save_fig=True)
+    fig, _ = graph.plot_graph(show_lengths=True)
+    fig.savefig(graph.figure_path("graph_lengths.svg"))
+    fig, _ = graph.plot_graph(show_lengths=False)
+    fig.savefig(graph.figure_path("graph.svg"))
+    plt.show()
 
 
 # ============================================================================
@@ -134,8 +137,8 @@ if True:
     for record in shortest:
         print(f"  {record['name']:>20s}   L_phys = {record['physical_length_um']:8.2f} um"
               f"   L_opt = {record['optical_length_um']:8.2f} um")
-        graph.plot_orbit(record["name"], color="#7a1f1f", show_port_markers=True,
-                         save_fig=True)
+        fig, _ = graph.plot_orbit(record["name"], color="#7a1f1f", show_port_markers=True)
+        fig.savefig(graph.figure_path(f"orbit_{record['name'].replace('/', '_')}.svg"))
         plt.close("all")
 
 print("\nDone.")

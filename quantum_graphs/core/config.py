@@ -1,22 +1,22 @@
 """
-Package-wide options: verbosity and interactive display of figures.
+Package-wide options: verbosity and threads.
 
     import quantum_graphs as qg
-    qg.set_options(verbose=False, show=False)     # quiet, no plt.show()
-    with qg.options(show=False):
-        graph.plot_graph(save_fig=True)
+    qg.set_options(verbose=False)                 # no progress messages
+    with qg.options(verbose=False):
+        graph.compute_spectrum()
 
-Defaults reproduce the historical behaviour (messages printed, ``plt.show()``
-called after each figure). They can also be set with the environment
-variables ``QUANTUM_GRAPHS_VERBOSE=0`` and ``QUANTUM_GRAPHS_SHOW=0``.
+``verbose`` (default True; environment variable ``QUANTUM_GRAPHS_VERBOSE=0``)
+prints progress messages; most computations also accept ``verbose=``, and an
+explicit argument always wins over the global option.
 ``n_workers`` (default: half the CPU cores, at most 8; environment variable
 ``QUANTUM_GRAPHS_WORKERS``) is the number of threads used for the batched
 SVDs / solves of spectrum and resonance scans; results are identical for any
 value.
-Every plotting method also accepts ``show=`` and most computations
-``verbose=``; an explicit argument always wins over the global option. A
-figure that is not shown is closed (it can still be saved through the
-returned ``fig``), so scripts and tests never accumulate open figures.
+
+Figures are never shown, saved or closed by the package: every plotting
+method returns ``(fig, ax)`` and the caller decides (``plt.show()``,
+``fig.savefig(...)``); see :mod:`quantum_graphs.plotting.style`.
 """
 
 import contextlib
@@ -39,7 +39,6 @@ def _env_flag(name, default):
 
 _OPTIONS = {
     "verbose": _env_flag("QUANTUM_GRAPHS_VERBOSE", True),
-    "show": _env_flag("QUANTUM_GRAPHS_SHOW", True),
     # threads used for batched linear algebra (LAPACK releases the GIL;
     # results do not depend on this number)
     "n_workers": _default_workers(),
@@ -47,12 +46,12 @@ _OPTIONS = {
 
 
 def get_option(name):
-    """Current value of a global option (``verbose``, ``show``, ``n_workers``)."""
+    """Current value of a global option (``verbose``, ``n_workers``)."""
     return _OPTIONS[name]
 
 
 def set_options(**kwargs):
-    """Set global options (``verbose``, ``show``)."""
+    """Set global options (``verbose``, ``n_workers``)."""
     for key, val in kwargs.items():
         if key not in _OPTIONS:
             raise KeyError(f"Unknown option {key!r}; available: {sorted(_OPTIONS)}.")
@@ -79,14 +78,3 @@ def log(*args, verbose=None, **kwargs):
     """``print`` that respects the ``verbose`` option."""
     if resolve("verbose", verbose):
         print(*args, **kwargs)
-
-
-def show_figure(fig=None, show=None):
-    """Show the figures (``plt.show()``) or, if display is disabled, close
-    ``fig`` (every figure if ``fig`` is None). A closed figure stays usable
-    through the returned object, e.g. ``fig.savefig``."""
-    import matplotlib.pyplot as plt
-    if resolve("show", show):
-        plt.show()
-    else:
-        plt.close("all" if fig is None else fig)

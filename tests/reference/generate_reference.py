@@ -50,7 +50,7 @@ from quantum_graphs.open_graphs import DirectionalGraphs as OpenDG              
 from quantum_graphs.classical_graphs import ClassicalGraphs                          # noqa: E402
 from quantum_graphs.periodic_orbits import PeriodicOrbits                             # noqa: E402
 import quantum_graphs                                                                 # noqa: E402
-quantum_graphs.set_options(verbose=False, show=False)
+quantum_graphs.set_options(verbose=False)
 
 
 OUT = {}
@@ -168,7 +168,7 @@ def open_case(prefix, graph, k_probe, resonances_kw, exp_kw=None):
     topology(prefix, graph)
     S = np.array([graph.S(k) for k in k_probe])
     store(prefix, S=S, n_leads=graph.n_leads)
-    spectrum, deg = graph.find_resonances(**resonances_kw, plot=False, verbose=False)
+    spectrum, deg = graph.find_resonances(**resonances_kw, verbose=False)
     store(prefix, resonances=spectrum, degeneracies=deg)
     if hasattr(graph, "count_resonances"):                 # reference_v6 and later
         count = graph.count_resonances(resonances_kw["im_min"], resonances_kw["im_max"])
@@ -183,8 +183,7 @@ def open_case(prefix, graph, k_probe, resonances_kw, exp_kw=None):
             _, S_norm, ipr = graph.mode_localization()
             store(prefix, loc_S_norm_resonances=S_norm, loc_ipr_resonances=ipr)
     if exp_kw is not None:
-        exp = graph.find_experimental_resonances(**exp_kw, plot=False, cache=False,
-                                                 verbose=False)
+        exp = graph.find_experimental_resonances(**exp_kw, cache=False, verbose=False)
         store(prefix, exp_resonances=exp)
 
 

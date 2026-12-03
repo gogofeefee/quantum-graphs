@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Style constants, axis-configuration helpers and figure output shared across
-plotting methods.
+Figure conventions, style and axis helpers shared by every plotting method.
 
-Every plotting method ends the same way: ``save_figure`` if asked, then
-``show_figure(fig, show)`` (from :mod:`quantum_graphs.core.config`) when it
-created the figure, and returns the figure.
+The contract of every plotting method of the package::
+
+    fig, ax = graph.plot_xxx(..., ax=None)    # multi-panel figures: axs=None
+
+* ``ax`` given: draw into it (its figure is returned); otherwise a new figure
+  is created, its size scaled from ``rcParams["figure.figsize"]``.
+* Returns ``(fig, ax)`` (``(fig, axs)`` for several panels), animations
+  their ``FuncAnimation``.
+* Never ``plt.show()``, ``plt.close()`` or ``savefig``: the caller decides
+  (``plt.show()``, ``fig.savefig(graph.figure_path("name.pdf"))``).
+* No hard-coded font or tick sizes: they come from matplotlib's rcParams.
+  ``paper_style()`` (context manager) or ``plt.style.use(PAPER_RC)`` gives the
+  large fonts and long inward ticks of the paper figures.
+* The data behind a figure come from a public computing method
+  (``unfolded_spectrum``, ``sigma2``, ``length_spectrum``, ``evolve_rho``...).
 """
 
-import os
+import contextlib
 
+import matplotlib as mpl
 import numpy as np
 from matplotlib.ticker import (
     AutoMinorLocator,
@@ -25,37 +37,63 @@ from matplotlib.ticker import (
 # ---------------------------------------------------------------------------
 C_UM_THz = 299.792458          # c so that f[THz] = C_UM_THz / lambda[µm]
 
-MAJOR_TICK_LEN = 10
-MINOR_TICK_LEN = 5
-MAJOR_TICK_W   = 2
-MINOR_TICK_W   = 1.5
-
 
 # ---------------------------------------------------------------------------
-# Figure output
+# Style
 # ---------------------------------------------------------------------------
 
-def save_figure(fig, folder, filename, what="Figure", verbose=None, **savefig_kw):
-    """Save ``fig`` as ``folder/filename`` (format from the extension, 300 dpi,
-    tight bounding box unless overridden) and report it; returns the path."""
-    from ..core.config import log
-    path = os.path.join(folder, filename)
-    savefig_kw.setdefault("dpi", 300)
-    savefig_kw.setdefault("bbox_inches", "tight")
-    fig.savefig(path, **savefig_kw)
-    log(f"✓ {what} saved to {path}", verbose=verbose)
-    return path
+#: rcParams of the paper figures (large text, long inward ticks, 10 x 8 in).
+PAPER_RC = {
+    "figure.figsize": (10.0, 8.0),
+    "axes.labelsize": 22,
+    "axes.titlesize": 20,
+    "xtick.labelsize": 22,
+    "ytick.labelsize": 22,
+    "legend.fontsize": 18,
+    "xtick.major.size": 10,
+    "ytick.major.size": 10,
+    "xtick.minor.size": 5,
+    "ytick.minor.size": 5,
+    "xtick.major.width": 2,
+    "ytick.major.width": 2,
+    "xtick.minor.width": 1.5,
+    "ytick.minor.width": 1.5,
+}
 
 
-def box_ticks(ax, labelsize=22):
-    """Inward major and minor ticks on the four sides of ``ax``."""
+@contextlib.contextmanager
+def paper_style(rc=None):
+    """Context manager: the paper figure style ``PAPER_RC``, updated with the
+    rcParams dict ``rc`` (e.g. ``paper_style({"figure.figsize": (6, 5)})``)."""
+    with mpl.rc_context({**PAPER_RC, **(rc or {})}):
+        yield
+
+
+def new_axes(ax=None, scale=(1.0, 1.0), **subplots_kw):
+    """``(fig, ax, created)``: the figure of ``ax`` (an Axes or a sequence of
+    Axes) when given, else a new ``plt.subplots(**subplots_kw)`` whose size is
+    ``scale`` x ``rcParams["figure.figsize"]``."""
+    if ax is not None:
+        first = np.ravel(np.asarray(ax, dtype=object))[0]
+        return first.figure, ax, False
+    import matplotlib.pyplot as plt
+    w, h = mpl.rcParams["figure.figsize"]
+    fig, ax = plt.subplots(figsize=(scale[0] * w, scale[1] * h), **subplots_kw)
+    return fig, ax, True
+
+
+def check_axes(axs, n, what):
+    """``axs`` as a list of ``n`` Axes (ValueError otherwise)."""
+    axs = list(np.ravel(np.asarray(axs, dtype=object)))
+    if len(axs) != n:
+        raise ValueError(f"{what} needs {n} axes, got {len(axs)}.")
+    return axs
+
+
+def box_ticks(ax):
+    """Inward major and minor ticks on the four sides of ``ax`` (sizes from rcParams)."""
     ax.minorticks_on()
-    ax.tick_params(axis="both", which="major", direction="in",
-                   length=MAJOR_TICK_LEN, width=MAJOR_TICK_W,
-                   labelsize=labelsize, top=True, right=True)
-    ax.tick_params(axis="both", which="minor", direction="in",
-                   length=MINOR_TICK_LEN, width=MINOR_TICK_W,
-                   top=True, right=True)
+    ax.tick_params(axis="both", which="both", direction="in", top=True, right=True)
 
 
 # ---------------------------------------------------------------------------
@@ -94,60 +132,38 @@ def set_regular_major_minor(axis_obj, with_minor=True):
         axis_obj.set_minor_locator(NullLocator())
 
 
-def configure_y_axis(ax, ylabel=None, labelsize=22):
+def configure_y_axis(ax, ylabel=None):
     """Label and inward ticks (both sides) of a linear y axis."""
     if ylabel is not None:
-        ax.set_ylabel(ylabel, fontsize=24)
+        ax.set_ylabel(ylabel)
     set_regular_major_minor(ax.yaxis, with_minor=True)
-    ax.tick_params(
-        axis="y", which="major",
-        left=True, right=True, direction="in",
-        length=MAJOR_TICK_LEN, width=MAJOR_TICK_W, labelsize=labelsize,
-    )
-    ax.tick_params(
-        axis="y", which="minor",
-        left=True, right=True, direction="in",
-        length=MINOR_TICK_LEN, width=MINOR_TICK_W,
-    )
+    ax.tick_params(axis="y", which="both", left=True, right=True, direction="in")
 
 
-def configure_phase_y_axis_pi(ax, ylabel=None, labelsize=22):
+def configure_phase_y_axis_pi(ax, ylabel=None):
     """y axis of a phase: ticks at multiples of π/2 on [−π, π]."""
     if ylabel is not None:
-        ax.set_ylabel(ylabel, fontsize=24)
+        ax.set_ylabel(ylabel)
     phase_ticks  = [-np.pi, -np.pi / 2, 0.0, np.pi / 2, np.pi]
     phase_labels = [r"$-\pi$", r"$-\pi/2$", r"$0$", r"$\pi/2$", r"$\pi$"]
     ax.yaxis.set_major_locator(FixedLocator(phase_ticks))
     ax.yaxis.set_major_formatter(FixedFormatter(phase_labels))
     ax.yaxis.set_minor_locator(NullLocator())
     ax.set_ylim(-1.05 * np.pi, 1.05 * np.pi)
-    ax.tick_params(
-        axis="y", which="major",
-        left=True, right=True, direction="in",
-        length=MAJOR_TICK_LEN, width=MAJOR_TICK_W, labelsize=labelsize,
-    )
+    ax.tick_params(axis="y", which="major", left=True, right=True, direction="in")
     ax.tick_params(axis="y", which="minor", left=False, right=False)
 
 
-def configure_primary_x_axis(
-    ax, show_bottom=True, show_top=False,
-    labelbottom=True, xlabel=None, labelsize=22,
-):
+def configure_primary_x_axis(ax, show_bottom=True, show_top=False, labelbottom=True,
+                             xlabel=None):
     """Label and inward ticks of the bottom x axis (optionally mirrored on top)."""
     if xlabel is not None:
-        ax.set_xlabel(xlabel, fontsize=24)
+        ax.set_xlabel(xlabel)
     set_regular_major_minor(ax.xaxis, with_minor=True)
-    ax.tick_params(
-        axis="x", which="major",
-        bottom=show_bottom, top=show_top, direction="in",
-        length=MAJOR_TICK_LEN, width=MAJOR_TICK_W,
-        labelsize=labelsize, labelbottom=labelbottom, labeltop=False,
-    )
-    ax.tick_params(
-        axis="x", which="minor",
-        bottom=show_bottom, top=show_top, direction="in",
-        length=MINOR_TICK_LEN, width=MINOR_TICK_W,
-    )
+    ax.tick_params(axis="x", which="major", bottom=show_bottom, top=show_top,
+                   direction="in", labelbottom=labelbottom, labeltop=False)
+    ax.tick_params(axis="x", which="minor", bottom=show_bottom, top=show_top,
+                   direction="in")
 
 
 def add_secondary_top_axis(ax, choice, set_label=True, labelpad=14):
@@ -158,14 +174,11 @@ def add_secondary_top_axis(ax, choice, set_label=True, labelpad=14):
         secax = ax.secondary_xaxis("top", functions=(freq_to_lambda, lambda_to_freq))
     if set_label:
         top_label = "Frequency (THz)" if choice == "wavelength" else "Wavelength (µm)"
-        secax.set_xlabel(top_label, fontsize=22, labelpad=labelpad)
+        secax.set_xlabel(top_label, labelpad=labelpad)
     secax.xaxis.set_major_locator(regular_major_locator())
     secax.xaxis.set_minor_locator(NullLocator())
-    secax.tick_params(
-        axis="x", which="major",
-        top=True, bottom=False, direction="in",
-        length=MAJOR_TICK_LEN, width=MAJOR_TICK_W, labelsize=18, labeltop=True,
-    )
+    secax.tick_params(axis="x", which="major", top=True, bottom=False, direction="in",
+                      labeltop=True)
     secax.tick_params(axis="x", which="minor", top=False, bottom=False)
     return secax
 

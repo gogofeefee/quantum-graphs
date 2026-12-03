@@ -85,6 +85,12 @@ class GraphBase:
         self._save_path = Path(path)
         self._parameters_written = False
 
+    def figure_path(self, filename):
+        """``save_path / filename`` (the folder is created): where to save a
+        figure next to the graph's results, e.g.
+        ``fig.savefig(graph.figure_path("staircase.pdf"))``. Saves nothing."""
+        return self.save_path / filename
+
     def _save_parameters(self):
         """Write a human-readable description of the graph to graph_parameters.txt."""
         t = self.topology

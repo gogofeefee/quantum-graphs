@@ -36,6 +36,7 @@ spectrum).
 import os
 import sys
 import numpy as np
+import matplotlib.pyplot as plt
 
 try:
     _here = os.path.dirname(os.path.abspath(__file__))
@@ -117,9 +118,11 @@ print(f"  Save path                : {graph.save_path}\n")
 # ============================================================================
 
 if True:
-    graph.plot_graph(show_lengths=True, save_fig=True, file_format="pdf")
-    graph.plot_graph(show_lengths=True, show_port_markers=True,
-                     save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_graph(show_lengths=True)
+    fig.savefig(graph.figure_path("graph_lengths.pdf"))
+    fig, _ = graph.plot_graph(show_lengths=True, show_port_markers=True)
+    fig.savefig(graph.figure_path("graph_lengths_ports.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -143,9 +146,10 @@ print(f"Degeneracies present: {sorted(set(np.asarray(degeneracies).tolist()))}")
 
 if True:
     xlim_zoom = (1.51, 1.52)
-    graph.plot_zeta_B(wavelength_range=xlim_zoom, N_plot=50_000,
-                      spectrum=spectrum, xlim=xlim_zoom,
-                      save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_zeta_B(wavelength_range=xlim_zoom, N_plot=50_000,
+                               spectrum=spectrum, xlim=xlim_zoom)
+    fig.savefig(graph.figure_path("zeta_B_zoom.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -155,8 +159,9 @@ if True:
 if True:
     for mode_idx in [0, 100]:
         a_in = graph.compute_wavefunction(spectrum[mode_idx], tol=1e-4)
-        graph.plot_wavefunction(a_in=a_in, k=spectrum[mode_idx],
-                                save_fig=True, file_format="pdf")
+        fig, _ = graph.plot_wavefunction(a_in=a_in, k=spectrum[mode_idx])
+        fig.savefig(graph.figure_path(f"wavefunction_mode{mode_idx}.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -164,8 +169,11 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_entropy(wavelength_range=None, save_fig=True, file_format="pdf")
-    graph.plot_ipr(wavelength_range=None,     save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_entropy(wavelength_range=None)
+    fig.savefig(graph.figure_path("entropy.pdf"))
+    fig, _ = graph.plot_ipr(wavelength_range=None)
+    fig.savefig(graph.figure_path("ipr.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -173,21 +181,35 @@ if True:
 # ============================================================================
 
 if True:
-    for wr in (None, wavelength_range_sub):
-        print(f"\n--- statistics on {wr if wr else 'the full window'} ---")
-        graph.plot_staircase_function(
-            plot_weyl=True, weyl_diff=True, 
-            wavelength_range=wr, save_fig=True, file_format="pdf")
-        graph.short_range_correlations(
-            width=0.1, xlim=(0, 3), plot_wigner=["goe", "gue", "poissonian"],
-            color_list=["r-", "g--", "b-."], cumulative_spacing=True,
-            wavelength_range=wr, yscale="linear",
-            save_fig=True, file_format="pdf")
-        graph.long_range_correlations(
-            L_max=10, L_step=0.1, plot_wigner=["goe", "gue", "poissonian"],
-            color_list=["r-", "g--", "b-."], correlation_type="both",
-            wavelength_range=wr,
-            save_fig=True, file_format="pdf")
+    for tag, wr in (("full", None), ("sub", wavelength_range_sub)):
+        print(f"\n--- statistics on the {tag} window ---")
+        fig, _ = graph.plot_staircase_function(
+            plot_weyl=True,
+            wavelength_range=wr)
+        fig.savefig(graph.figure_path(f"staircase_{tag}.pdf"))
+        fig, _ = graph.plot_weyl_difference(wavelength_range=wr)
+        fig.savefig(graph.figure_path(f"weyl_difference_{tag}.pdf"))
+        fig, _ = graph.plot_nnsd(
+            width=0.1, xlim=(0, 3), ensembles=["goe", "gue", "poissonian"],
+            color_list=["r-", "g--", "b-."],
+            wavelength_range=wr, yscale="linear")
+        fig.savefig(graph.figure_path(f"nnsd_{tag}.pdf"))
+        fig, _ = graph.plot_nnsd(
+            width=0.1, xlim=(0, 3), ensembles=["goe", "gue", "poissonian"],
+            color_list=["r-", "g--", "b-."],
+            wavelength_range=wr, cumulative=True)
+        fig.savefig(graph.figure_path(f"nnsd_cumulative_{tag}.pdf"))
+        fig, _ = graph.plot_number_variance(
+            L_max=10, L_step=0.1, ensembles=["goe", "gue", "poissonian"],
+            color_list=["r-", "g--", "b-."],
+            wavelength_range=wr)
+        fig.savefig(graph.figure_path(f"number_variance_{tag}.pdf"))
+        fig, _ = graph.plot_spectral_rigidity(
+            L_max=10, L_step=0.1, ensembles=["goe", "gue", "poissonian"],
+            color_list=["r-", "g--", "b-."],
+            wavelength_range=wr)
+        fig.savefig(graph.figure_path(f"spectral_rigidity_{tag}.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -195,7 +217,8 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_length_spectrum(L_max=3000, n_points=100_000,
-                               save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_length_spectrum(L_max=3000, n_points=100_000)
+    fig.savefig(graph.figure_path("length_spectrum.pdf"))
+    plt.show()
 
 print("\nDone.")

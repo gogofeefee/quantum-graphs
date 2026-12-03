@@ -57,7 +57,7 @@ pip install -e .                 # or: pip install -e ".[test]" to run the tests
 ```
 
 [ffmpeg](https://ffmpeg.org) is only needed to save the classical animations
-as `.mp4` (use `writer="gif"` otherwise).
+as `.mp4` (save them as `.gif` otherwise).
 
 ## Quick start
 
@@ -75,25 +75,47 @@ spectrum, degeneracies = graph.compute_spectrum()   # 529 levels, about one seco
 print(graph.sectors)                   # one sector, its own reverse: GOE expected
 
 graph.plot_graph(show_lengths=True)
-graph.short_range_correlations()       # nearest-neighbour spacings vs Poisson / GOE
-graph.long_range_correlations()        # number variance Σ²(L), spectral rigidity Δ₃(L)
+graph.plot_nnsd()                      # nearest-neighbour spacings vs Poisson / GOE
+graph.plot_number_variance()           # Σ²(L); graph.plot_spectral_rigidity() for Δ₃(L)
 ```
 
-Figures are shown and returned; `save_fig=True` writes them to
-`<script folder>/<name>/<parameters>/`, next to the cached computations
-(spectra, resonances) and a `graph_parameters.txt` summary; building a graph
-writes nothing. To start a study on your own graph, copy
+Cached computations (spectra, resonances) and a `graph_parameters.txt`
+summary go to `<script folder>/<name>/<parameters>/`; building a graph writes
+nothing. To start a study on your own graph, copy
 [`examples/new_study_template.py`](examples/new_study_template.py).
 
-For batch runs:
+### Figures
+
+Every `plot_*` method follows the usual matplotlib convention: it draws into
+the axes given by `ax=` (`axs=` for figures with several panels), or into a
+new figure, and returns `(fig, ax)`. It never shows, saves or closes a figure,
+so a plot can be edited, combined with others, then shown or saved:
 
 ```python
-qg.set_options(show=False, verbose=False)      # or: with qg.options(show=False): ...
+import matplotlib.pyplot as plt
+
+fig, axs = plt.subplots(1, 3, figsize=(15, 4), layout="constrained")
+graph.plot_graph(ax=axs[0])
+graph.plot_nnsd(ax=axs[1])
+graph.plot_number_variance(ax=axs[2])
+axs[1].set_title("NNSD")                           # the returned axes are ordinary axes
+fig.savefig(graph.figure_path("overview.pdf"))     # next to the graph's results
+plt.show()
 ```
 
-or the environment variables `QUANTUM_GRAPHS_SHOW=0`,
-`QUANTUM_GRAPHS_VERBOSE=0`. Scans run in `n_workers` threads (default: half
-the cores, at most 8; `QUANTUM_GRAPHS_WORKERS`); results do not depend on it.
+Font and tick sizes come from matplotlib's `rcParams`;
+`with qg.plotting.paper_style(): ...` (or `plt.style.use(qg.plotting.PAPER_RC)`)
+gives the large fonts of the paper figures. The data behind each figure come
+from a computing method (`unfolded_spectrum`, `sigma2`, `delta3`,
+`length_spectrum`, `S_on_grid`, `evolve_rho`...), and
+`qg.plotting.plot_nnsd`, `plot_number_variance` and `plot_spectral_rigidity`
+draw the statistics of any spectrum, e.g. measured levels.
+
+For batch runs, `qg.set_options(verbose=False)` (or `with
+qg.options(verbose=False): ...`, or `QUANTUM_GRAPHS_VERBOSE=0`) silences the
+progress messages; run scripts with `MPLBACKEND=Agg` to open no window. Scans
+run in `n_workers` threads (default: half the cores, at most 8;
+`QUANTUM_GRAPHS_WORKERS`); results do not depend on it.
 
 ## Describing a graph
 
@@ -187,8 +209,9 @@ Fourier transform of the spectrum peaks at the lengths of the periodic orbits
 spectrum, degeneracies = graph.compute_spectrum()
 modes = graph.compute_wavefunction(spectrum[10])   # basis of ker(I − U(k)), one row per mode
 graph.plot_wavefunction(modes, spectrum[10])        # intensity on every bond
-graph.plot_staircase_function(weyl_diff=True)       # N(k) and N(k) − N_Weyl(k)
-graph.plot_length_spectrum(L_max=1500)
+graph.plot_staircase_function()                     # N(k) with the Weyl law
+graph.plot_weyl_difference()                        # N_Weyl(k) − N(k) vs mode index
+ell, rho = graph.length_spectrum(L_max=1500)        # data; graph.plot_length_spectrum() draws it
 graph.plot_entropy(); graph.plot_ipr()              # localisation of every mode
 ```
 
@@ -214,7 +237,7 @@ graph.spectral_ensemble()        # 'GOE'
 x = graph.unfolded_spectrum()    # unit mean spacing
 L, s2 = graph.sigma2(L_max=10)
 L, d3 = graph.delta3(L_max=10)
-graph.short_range_correlations(spectrum=measured_k)   # the same analysis of measured levels
+graph.plot_nnsd(spectrum=measured_k)  # the same analysis of measured levels
 ```
 
 ### Open graphs: scattering matrix and resonances
@@ -256,7 +279,8 @@ cl = qg.DirectionalClassicalGraphs(**qg.layouts.bow_tie_graph(), couplings=0.5)
 cl.classical_summary()        # spectral_gap 0.293, is_ergodic True, is_mixing True, ...
 rho = cl.evolve_rho(cl.basis_state(index=0), n_steps=4)
 cl.plot_rho(rho)
-cl.animate_rho(cl.basis_state(index=0), n_steps=30, save_animation=True, writer="gif")
+anim = cl.animate_rho(cl.basis_state(index=0), n_steps=30)
+anim.save(cl.figure_path("rho.gif"))             # or .mp4 with ffmpeg
 ```
 
 ### Periodic orbits

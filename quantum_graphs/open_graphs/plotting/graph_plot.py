@@ -5,22 +5,20 @@ GraphPlotMixin — plot_graph (shared, see quantum_graphs.plotting) and
 plot_energy_distribution.
 """
 
-from ...core.config import show_figure
+import matplotlib as mpl
 import numpy as np
-import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch
 
 from ...plotting.drawing import (add_colorbar, draw_bond_values, draw_vertices, finish_axes,
                                 lead_direction, vertex_radius)
-from ...plotting.style import save_figure
+from ...plotting.style import new_axes
 from ...plotting.topology_plot import TopologyPlotMixin
 
 
 class GraphPlotMixin(TopologyPlotMixin):
     """plot_graph (shared) and plot_energy_distribution of an open graph."""
 
-    def plot_energy_distribution(self, k, injection_port, show_leads=True,
-                                 cmap=None, save_fig=False, file_format="pdf", show=None):
+    def plot_energy_distribution(self, k, injection_port, show_leads=True, cmap=None, ax=None):
         """
         Plot the energy distribution on the bonds for a unit amplitude injected
         in one lead at wavenumber ``k`` (real or complex), with the reflected
@@ -34,7 +32,7 @@ class GraphPlotMixin(TopologyPlotMixin):
             Lead index (order of ``topology.leads``) or the lead itself.
         show_leads : bool
         cmap : str, Colormap, or None
-        save_fig, file_format, show
+        ax : Axes or None
 
         Returns
         -------
@@ -62,7 +60,7 @@ class GraphPlotMixin(TopologyPlotMixin):
         max_energy   = np.max(energy_per_bond) if np.max(energy_per_bond) > 0 else 1.0
         norm_energies = energy_per_bond / max_energy
 
-        fig, ax = plt.subplots(figsize=(10, 8))
+        fig, ax, created = new_axes(ax)
         paths = self.bond_paths
         edges = draw_bond_values(ax, paths, norm_energies, cmap=cmap)
         draw_vertices(ax, self.topology, vertex_radius(paths))
@@ -105,7 +103,7 @@ class GraphPlotMixin(TopologyPlotMixin):
                     label_pos = reflection_end + 10.0 * direction + 3.0 * normal
                     arrow_tips.append(label_pos + [1.2 * arrow_length, 0.0])   # text room
                     ax.text(label_pos[0], label_pos[1], rf"$R = {R_val:.2f}$",
-                            fontsize=22, ha='left', va='center', clip_on=False)
+                            fontsize=mpl.rcParams["axes.labelsize"], ha='left', va='center', clip_on=False)
                 else:
                     ax.add_patch(FancyArrowPatch(outward_start, outward_end,
                                                  arrowstyle="simple,head_length=15,head_width=12,tail_width=4",
@@ -116,7 +114,7 @@ class GraphPlotMixin(TopologyPlotMixin):
                     arrow_tips.append(label_pos + [1.2 * arrow_length, 0.0])   # text room
                     ax.text(label_pos[0], label_pos[1],
                             rf"$T_{{{lead_idx}{j_idx}}} = {T_val:.2f}$",
-                            fontsize=22, ha='left', va='center', clip_on=False)
+                            fontsize=mpl.rcParams["axes.labelsize"], ha='left', va='center', clip_on=False)
 
         lambda0   = 2 * np.pi / np.real(k)
         if np.iscomplex(k):
@@ -125,24 +123,11 @@ class GraphPlotMixin(TopologyPlotMixin):
                          rf"\mathrm{{Im}}[k L_{{tot}}] = {imag_term:.3f}, \ "
                          rf"S_{{\rm norm}} = {S_norm_:.3f}$")
         else:
-            imag_term = None
             title_str = (rf"$\lambda_0 = {lambda0:.3f} \ \mu m, \ "
                          rf"S_{{\rm norm}} = {S_norm_:.3f}$")
 
-        ax.set_title(title_str, fontsize=22)
+        ax.set_title(title_str)
         finish_axes(ax, paths, extra_points=arrow_tips)
-        fig.tight_layout(pad=3.0)
-
-        if save_fig:
-            inj_label = f"lead{injection_index}"
-            leads_tag = "withLeads" if show_leads else "noLeads"
-            if imag_term is not None:
-                filename = (f"EnergyDistribution_{inj_label}_{leads_tag}_"
-                            f"lambda{lambda0:.5f}_ImkLtot{imag_term:.3f}.{file_format}")
-            else:
-                filename = (f"EnergyDistribution_{inj_label}_{leads_tag}_"
-                            f"lambda{lambda0:.5f}.{file_format}")
-            save_figure(fig, self.save_path, filename, "Energy distribution figure")
-
-        show_figure(fig, show)
+        if created:
+            fig.tight_layout(pad=3.0)
         return fig, ax

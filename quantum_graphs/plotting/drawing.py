@@ -525,14 +525,12 @@ def draw_bond_values(ax, paths, values, cmap=None, width_min=6.0, width_gain=8.0
                       vmin=0.0, vmax=1.0, zorder=zorder + 1)
 
 
-def add_colorbar(ax, mappable, label, fontsize=22):
+def add_colorbar(ax, mappable, label):
     """Colorbar in an inset on the right of ``ax`` (core matplotlib only: a stale
     system mpl_toolkits can shadow the pip one and break append_axes)."""
-    import matplotlib.pyplot as plt
     cax = ax.inset_axes([1.02, 0.0, 0.04, 1.0])
-    cbar = plt.colorbar(mappable, cax=cax)
-    cbar.set_label(label, fontsize=fontsize)
-    cbar.ax.tick_params(labelsize=fontsize)
+    cbar = ax.figure.colorbar(mappable, cax=cax)
+    cbar.set_label(label)
     return cbar
 
 

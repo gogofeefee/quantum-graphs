@@ -52,6 +52,7 @@ See also: ../DoubleRing/config_nconst.py (another graph of two partner sectors)
 import os
 import sys
 import numpy as np
+import matplotlib.pyplot as plt
 
 try:
     _here = os.path.dirname(os.path.abspath(__file__))
@@ -129,8 +130,11 @@ print(f"  Save path    : {graph.save_path}\n")
 # ============================================================================
 
 if True:
-    graph.plot_graph(show_lengths=True, save_fig=True, file_format="pdf")
-    graph.plot_graph(show_port_markers=True, save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_graph(show_lengths=True)
+    fig.savefig(graph.figure_path("graph_lengths.pdf"))
+    fig, _ = graph.plot_graph(show_port_markers=True)
+    fig.savefig(graph.figure_path("graph_ports.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -165,8 +169,9 @@ print(f"Levels of one sector: {len(graph.levels())}, "
 if True:
     mode_idx = 500
     a_in = graph.compute_wavefunction(spectrum[mode_idx], tol=1e-4)
-    graph.plot_wavefunction(a_in=a_in, k=spectrum[mode_idx],
-                            save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_wavefunction(a_in=a_in, k=spectrum[mode_idx])
+    fig.savefig(graph.figure_path("wavefunction.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -174,17 +179,28 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_staircase_function(
-        plot_weyl=True, weyl_diff=True,
-        save_fig=True, file_format="pdf")
-    graph.short_range_correlations(
-        width=0.1, xlim=(0, 3), plot_wigner=["goe", "gue", "poissonian"],
-        color_list=["r-", "g--", "b-."], cumulative_spacing=True,
-        yscale="linear", save_fig=True, file_format="pdf")
-    graph.long_range_correlations(
-        L_max=10, L_step=0.1, plot_wigner=["goe", "gue", "poissonian"],
-        color_list=["r-", "g--", "b-."], correlation_type="both",
-        save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_staircase_function(plot_weyl=True)
+    fig.savefig(graph.figure_path("staircase.pdf"))
+    fig, _ = graph.plot_weyl_difference()
+    fig.savefig(graph.figure_path("weyl_difference.pdf"))
+    fig, _ = graph.plot_nnsd(
+        width=0.1, xlim=(0, 3), ensembles=["goe", "gue", "poissonian"],
+        color_list=["r-", "g--", "b-."],
+        yscale="linear")
+    fig.savefig(graph.figure_path("nnsd.pdf"))
+    fig, _ = graph.plot_nnsd(
+        width=0.1, xlim=(0, 3), ensembles=["goe", "gue", "poissonian"],
+        color_list=["r-", "g--", "b-."], cumulative=True)
+    fig.savefig(graph.figure_path("nnsd_cumulative.pdf"))
+    fig, _ = graph.plot_number_variance(
+        L_max=10, L_step=0.1, ensembles=["goe", "gue", "poissonian"],
+        color_list=["r-", "g--", "b-."])
+    fig.savefig(graph.figure_path("number_variance.pdf"))
+    fig, _ = graph.plot_spectral_rigidity(
+        L_max=10, L_step=0.1, ensembles=["goe", "gue", "poissonian"],
+        color_list=["r-", "g--", "b-."])
+    fig.savefig(graph.figure_path("spectral_rigidity.pdf"))
+    plt.show()
 
 
 # ============================================================================
@@ -192,7 +208,8 @@ if True:
 # ============================================================================
 
 if True:
-    graph.plot_length_spectrum(L_max=1500, n_points=100_000,
-                               save_fig=True, file_format="pdf")
+    fig, _ = graph.plot_length_spectrum(L_max=1500, n_points=100_000)
+    fig.savefig(graph.figure_path("length_spectrum.pdf"))
+    plt.show()
 
 print("\nDone.")

@@ -2,6 +2,59 @@
 
 ## Unreleased
 
+### Changed (plotting API — breaking; no numerical result changes)
+
+Every plotting method now follows the matplotlib convention (one figure per
+call, `ax=`, nothing shown, saved or closed by the package). Scripts written
+for 2.0 need the migration below; the next release with this change should be
+3.0.0. Numerical results are unchanged (`pytest -m slow` passes on
+`reference_v8`; the README figures are byte-identical).
+
+- **Contract** (`quantum_graphs.plotting.style`, checked for every method by
+  `tests/test_plotting.py`): `ax=None` (`axs=None` for several panels) draws
+  into the caller's axes or a new figure; the return value is always
+  `(fig, ax)` / `(fig, axs)` (animations: the `FuncAnimation`); the package
+  never calls `plt.show()`, `plt.close()` or `savefig`.
+- **Removed**: the `show` option (`qg.set_options(show=...)`,
+  `QUANTUM_GRAPHS_SHOW`, `core.config.show_figure`) and the `show=`,
+  `save_fig=`, `file_format=`, `filename_suffix=` arguments of every plotting
+  method; `plotting.style.save_figure`. Instead: `plt.show()`, and
+  `fig.savefig(graph.figure_path("name.pdf"))` (new `figure_path`: the file
+  next to the graph's results, folder created).
+- **Renamed / split** (one figure per call):
+  `short_range_correlations` → `plot_nnsd` (`plot_wigner` → `ensembles`,
+  `cumulative_spacing=True` → a second call with `cumulative=True`);
+  `long_range_correlations` → `plot_number_variance` and
+  `plot_spectral_rigidity` (`correlation_type` removed);
+  `plot_staircase_function(weyl_diff=True)` → `plot_weyl_difference(x="index"
+  | "wavelength")`; `plot_entropy` / `plot_ipr` draw one figure, vs k·L_tot or
+  (`x="index"`) vs mode index; `plot_wavefunction(a_in, k, mode=0)` and
+  `plot_resonance_wavefunction(index, mode=0)` draw one vector.
+- **Computing and drawing separated**: `length_spectrum(L_max, n_points,
+  spectrum, sector)` returns `(ell, rho_hat)` and `plot_length_spectrum`
+  returns `(fig, ax)`; `S_on_grid(lambda_min, lambda_max, n_points, k_imag)`
+  returns the S matrices of the `plot_S_*` figures; `plot_rho_after_steps`
+  returns `(fig, ax)` (the vector: `evolve_rho`); `animate_rho` returns the
+  animation only (save it with `anim.save(graph.figure_path("rho.mp4"))`;
+  `save_animation`, `writer`, `filename`, `dpi`, `show` removed; new `ax=`).
+- `find_resonances(plot=...)` removed: call `plot_resonances_sigma()`.
+  `find_experimental_resonances(plot=, save_fig=, file_format=, show=)`
+  removed: `plot_experimental_resonances(x="wavelength" | "k", xlim=None,
+  show_peaks=True, axs=None)` draws T and its derivatives (one figure per
+  call; the old 20 nm zoom is `xlim=`).
+- **Statistics of any spectrum**: `qg.plotting.plot_nnsd(spacings)`,
+  `plot_number_variance(L, sigma2)`, `plot_spectral_rigidity(L, delta3)`
+  (e.g. of measured levels); the graph methods select and unfold the levels,
+  then call them.
+- **Style**: no font or tick size is hard-coded any more; they come from
+  matplotlib's rcParams. `qg.plotting.paper_style()` (context manager) or
+  `plt.style.use(qg.plotting.PAPER_RC)` gives the large fonts and long
+  inward ticks of the paper figures. Under it, `plot_graph`, `plot_orbit`,
+  the periodic-orbit graph, Σ²/Δ₃ panels, the length spectrum and the Weyl
+  difference are pixel-identical to 2.0; the other figures differ only by
+  uniform font sizes (tick labels 22 pt, titles 20 pt, legends 18 pt where
+  2.0 mixed 14–24 pt).
+
 ### Added
 - `ClassicalGraphs.return_sum(k=None, n_max=None)` (and the pure function
   `classical_graphs.dynamics.classical_return_sum`): classical return sum
